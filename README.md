@@ -1,4 +1,4 @@
-# CASHFLOW
+# Freedom Street
 
 A browser-based, 2D financial-education board game. It implements the official
 **CASHFLOW 101** ruleset (escape the *Rat Race*, then win on the *Fast Track*),

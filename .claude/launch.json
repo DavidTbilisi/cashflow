@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "cashflow", "runtimeExecutable": "pnpm", "runtimeArgs": ["dev", "--port", "5199", "--strictPort"], "port": 5199 }
+    { "name": "freedom-street", "runtimeExecutable": "pnpm", "runtimeArgs": ["dev", "--port", "5199", "--strictPort"], "port": 5199 }
   ]
 }

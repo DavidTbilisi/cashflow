@@ -7,6 +7,7 @@ import { principleById } from '../domain/data/principles'
  * principles become a collection you complete by playing, not a static list.
  */
 
+// Keeps the game's old name on purpose: renaming the key would lose players' data.
 const KEY = 'cashflow_discovered_principles'
 
 function load(): Record<string, true> {

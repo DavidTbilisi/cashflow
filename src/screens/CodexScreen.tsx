@@ -93,7 +93,7 @@ export function CodexScreen({ onBack, backLabel = 'Back to menu', focusId = null
     <div ref={scroller} className="h-screen overflow-y-auto bg-[#F8F4E9]">
       <div className="mx-auto max-w-[1276px] px-4 pb-14 lg:px-6">
         <header className="flex h-[71px] items-center justify-between border-b border-[#CCD6C3]">
-          <span className="display text-[34px] lg:text-[39px]">Cashflow</span>
+          <span className="display text-[34px] lg:text-[39px]">Freedom Street</span>
           <button onClick={onBack} className="btn btn-outline btn-sm">{backLabel}</button>
         </header>
 

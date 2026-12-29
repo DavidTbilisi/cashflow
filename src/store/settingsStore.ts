@@ -20,6 +20,7 @@ export const useSettingsStore = create<SettingsState>()(
       setAnimSpeed: (animSpeed) => set({ animSpeed }),
       setTheme: (theme) => set({ theme }),
     }),
+    // Old game name kept on purpose: renaming the key would reset players' settings.
     { name: 'cashflow_settings' },
   ),
 )

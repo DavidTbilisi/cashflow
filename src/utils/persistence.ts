@@ -1,5 +1,6 @@
 import type { GameState } from '../domain/entities/types'
 
+// Keeps the game's old name on purpose: renaming the key would lose players' data.
 const KEY = 'cashflow_save'
 
 export function saveGame(state: GameState): void {

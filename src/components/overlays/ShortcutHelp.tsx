@@ -21,15 +21,16 @@ export function ShortcutHelp() {
       {open && (
         <motion.div
           className="fixed inset-0 flex items-center justify-center z-[60]"
-          style={{ background: 'rgba(7,10,18,0.82)', backdropFilter: 'blur(4px)' }}
+          style={{ background: 'rgba(24,40,34,0.45)' }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={() => setHelp(false)}
         >
           <motion.div
-            className="max-w-md w-full mx-4 overflow-hidden shadow-2xl"
-            style={{ background: 'var(--color-card)', border: '1px solid var(--color-rim)', borderRadius: '6px' }}
+            role="dialog"
+            aria-label="Keyboard shortcuts"
+            className="panel mx-4 w-full max-w-md overflow-hidden shadow-[0_16px_48px_rgba(24,40,34,.25)]"
             initial={{ scale: 0.9, y: 16 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.9, y: 16 }}
@@ -37,10 +38,10 @@ export function ShortcutHelp() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-6 pt-5 pb-3" style={{ borderBottom: '1px solid var(--color-rim)' }}>
-              <h2 className="text-lg font-semibold" style={{ fontFamily: 'var(--font-display)', color: 'var(--color-snow)' }}>
-                Keyboard Shortcuts
+              <h2 className="display text-[30px]">
+                Keyboard shortcuts
               </h2>
-              <span className="text-[11px]" style={{ color: 'var(--color-fog)' }}>active now</span>
+              <span className="text-[13px]" style={{ color: 'var(--color-fog)' }}>What works right now</span>
             </div>
 
             <div className="px-6 py-4 space-y-4 max-h-[70vh] overflow-y-auto">
@@ -51,7 +52,7 @@ export function ShortcutHelp() {
               )}
               {groups.map(({ group, items }) => (
                 <div key={group}>
-                  <p className="text-[10px] font-semibold uppercase tracking-widest mb-2" style={{ color: 'var(--color-fog)' }}>
+                  <p className="label-mono mb-2">
                     {group === 'Dev' ? 'Developer' : group}
                   </p>
                   <div className="space-y-1.5">
@@ -62,13 +63,13 @@ export function ShortcutHelp() {
             </div>
 
             <div className="px-6 py-3 flex items-center justify-between" style={{ borderTop: '1px solid var(--color-rim)' }}>
-              <span className="text-[11px]" style={{ color: 'var(--color-fog)' }}>
-                <Key>↵</Key> / <Key>Space</Key> always = primary action · <Key>Esc</Key> = dismiss
+              <span className="text-[13px]" style={{ color: 'var(--color-fog)' }}>
+                <Key>↵</Key> or <Key>Space</Key> does the main action, <Key>Esc</Key> passes
               </span>
               <button
                 onClick={() => setHelp(false)}
-                className="text-[11px] px-2.5 py-1 transition-opacity hover:opacity-80"
-                style={{ border: '1px solid var(--color-rim)', color: 'var(--color-mist)', borderRadius: '3px', background: 'transparent', cursor: 'pointer' }}
+                className="text-[13px] px-2.5 py-1 transition-opacity hover:opacity-80"
+                style={{ border: '1px solid var(--color-rim)', color: 'var(--color-mist)', borderRadius: '5px', background: 'transparent', cursor: 'pointer' }}
               >
                 Close <Key>?</Key>
               </button>
@@ -92,8 +93,8 @@ function Row({ s }: { s: ActiveShortcut }) {
 function Key({ children }: { children: React.ReactNode }) {
   return (
     <kbd
-      className="inline-block text-[11px] font-mono px-1.5 py-0.5 leading-none"
-      style={{ border: '1px solid var(--color-wire)', color: 'var(--color-mist)', borderRadius: '3px', background: 'rgba(255,255,255,0.03)' }}
+      className="inline-block text-[13px] font-data px-1.5 py-0.5 leading-none"
+      style={{ border: '1px solid var(--color-wire)', color: 'var(--color-mist)', borderRadius: '5px', background: 'var(--color-ink)' }}
     >
       {children}
     </kbd>

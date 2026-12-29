@@ -12,14 +12,14 @@ export function ExpenseBreakdown({ player }: Props) {
       label: e.label,
       value: e.monthlyAmount,
       total: s.totalMonthlyExpenses,
-      color: 'var(--color-flame)',
+      color: '#A76148',
     })),
     ...(s.childExpense > 0
-      ? [{ label: 'Children', value: s.childExpense, total: s.totalMonthlyExpenses, color: 'var(--color-flame)' }]
+      ? [{ label: 'Children', value: s.childExpense, total: s.totalMonthlyExpenses, color: '#A76148' }]
       : []),
   ]
   return (
-    <ChartCard title="Expenses" accent="var(--color-flame)">
+    <ChartCard title="Expenses">
       <BarMeter bars={bars} />
     </ChartCard>
   )

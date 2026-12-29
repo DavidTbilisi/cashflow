@@ -7,17 +7,17 @@ interface Props { history: PlayerHistoryPoint[] }
 
 export function NetWorthTrend({ history }: Props) {
   return (
-    <ChartCard title="Net Worth Trend" accent="var(--color-azure)">
+    <ChartCard title="Net Worth Trend">
       {history.length < 2 ? (
         <p
           style={{
             fontFamily: 'var(--font-data)',
-            fontSize: '10px',
+            fontSize: '12px',
             color: 'var(--color-fog)',
             margin: 0,
           }}
         >
-          need 2+ turns
+          Shows after two turns
         </p>
       ) : (
         <>
@@ -28,7 +28,7 @@ export function NetWorthTrend({ history }: Props) {
               justifyContent: 'space-between',
               marginTop: '4px',
               fontFamily: 'var(--font-data)',
-              fontSize: '9px',
+              fontSize: '12px',
               color: 'var(--color-fog)',
             }}
           >

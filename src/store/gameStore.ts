@@ -77,6 +77,7 @@ function makePlayer(
     name,
     color,
     isHuman: true,
+    profession: profile.label,
     quadrant: profile.quadrant,
     boardTrack: 'rat_race',
     boardPosition: 0,

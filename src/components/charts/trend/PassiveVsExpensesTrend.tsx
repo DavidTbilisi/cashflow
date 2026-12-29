@@ -6,17 +6,17 @@ interface Props { history: PlayerHistoryPoint[] }
 
 export function PassiveVsExpensesTrend({ history }: Props) {
   return (
-    <ChartCard title="Passive vs Expenses" accent="var(--color-seafoam)">
+    <ChartCard title="Passive vs Expenses">
       {history.length < 2 ? (
         <p
           style={{
             fontFamily: 'var(--font-data)',
-            fontSize: '10px',
+            fontSize: '12px',
             color: 'var(--color-fog)',
             margin: 0,
           }}
         >
-          need 2+ turns
+          Shows after two turns
         </p>
       ) : (
         <>
@@ -32,12 +32,12 @@ export function PassiveVsExpensesTrend({ history }: Props) {
               gap: '12px',
               marginTop: '4px',
               fontFamily: 'var(--font-data)',
-              fontSize: '9px',
+              fontSize: '12px',
               color: 'var(--color-fog)',
             }}
           >
-            <span>─── passive</span>
-            <span>- - - expenses</span>
+            <span style={{ color: 'var(--color-seafoam)' }}>─ passive</span>
+            <span style={{ color: '#A76148' }}>┄ expenses</span>
           </div>
         </>
       )}

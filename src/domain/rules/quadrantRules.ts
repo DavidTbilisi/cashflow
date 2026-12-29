@@ -44,11 +44,10 @@ export const QUADRANT_LABELS: Record<ESBIQuadrant, string> = {
   I: 'Investor',
 }
 
-// ESBI as a wealth progression: muted lavender (active income) → neon cyan →
-// gold (investor). Right side glows brighter — that's where the game is won.
+// ESBI as a wealth progression: grey-green (employee) → slate → forest → gold (investor).
 export const QUADRANT_COLORS: Record<ESBIQuadrant, string> = {
-  E: '#8A7FB0',
-  S: '#B8AEDC',
-  B: '#2DE2FF',
-  I: '#FFC93C',
+  E: '#5A6B60',
+  S: '#394E67',
+  B: '#235C45',
+  I: '#7A5425',
 }

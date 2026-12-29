@@ -1,160 +1,76 @@
+import { useState } from 'react'
 import { useGameStore } from '../../store/gameStore'
-import type { TurnLogEntry, TurnLogKind } from '../../domain/entities/types'
+import { useUIStore } from '../../store/uiStore'
+import type { TurnLogEntry } from '../../domain/entities/types'
 import { formatCurrency } from '../../utils/currency'
-
-const KIND_LABEL: Record<TurnLogKind, string> = {
-  landing: 'LAND',
-  income: 'PAY',
-  card: 'CARD',
-  charity: 'GIVE',
-  purchase: 'BUY',
-  penalty: 'HIT',
-  fast_track: 'PROMO',
-  note: 'NOTE',
-}
-
-const KIND_COLOR: Record<TurnLogKind, string> = {
-  landing: 'var(--color-fog)',
-  income: 'var(--color-seafoam)',
-  card: '#a78bfa',
-  charity: '#f472b6',
-  purchase: 'var(--color-seafoam)',
-  penalty: 'var(--color-flame)',
-  fast_track: '#facc15',
-  note: 'var(--color-fog)',
-}
+import { spaceNumber } from '../../utils/boardRing'
 
 const MONEY_RE = /(\+\$[\d,]+(?:\.\d+)?|-\$[\d,]+(?:\.\d+)?)/g
 
-function formatLogText(text: string) {
-  return text.split(MONEY_RE).map((part, i) => {
-    if (part.startsWith('+$'))
-      return <span key={i} style={{ color: 'var(--color-seafoam)' }}>{part}</span>
-    if (part.startsWith('-$'))
-      return <span key={i} style={{ color: 'var(--color-flame)' }}>{part}</span>
-    return part
-  })
-}
-
-function EntryRow({ entry }: { entry: TurnLogEntry }) {
-  const kindColor = KIND_COLOR[entry.kind]
-
-  return (
-    <div
-      style={{
-        padding: '6px 10px',
-        borderBottom: '1px solid var(--color-rim)',
-        fontFamily: 'var(--font-data)',
-        fontSize: '10px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '3px',
-      }}
-    >
-      {/* Row 1: badge · player · turn/round · roll · movement */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-        <span
-          style={{
-            fontSize: '8px',
-            fontWeight: 700,
-            letterSpacing: '0.08em',
-            color: kindColor,
-            border: `1px solid ${kindColor}`,
-            borderRadius: '2px',
-            padding: '0 3px',
-            lineHeight: '14px',
-            flexShrink: 0,
-          }}
-        >
-          {KIND_LABEL[entry.kind]}
-        </span>
-
-        <span style={{ color: 'var(--color-snow)', fontWeight: 600, flexShrink: 0 }}>
-          {entry.playerName}
-        </span>
-
-        <span style={{ color: 'var(--color-fog)', marginLeft: 'auto', flexShrink: 0 }}>
-          R{entry.round} T{entry.turn}
-        </span>
-
-        {entry.roll != null && (
-          <span style={{ color: 'var(--color-fog)', flexShrink: 0 }}>
-            🎲{entry.roll}
-          </span>
-        )}
-
-        {entry.fromPos != null && entry.toPos != null && (
-          <span style={{ color: 'var(--color-fog)', flexShrink: 0 }}>
-            {entry.fromPos}→{entry.toPos}
-          </span>
-        )}
-
-        {entry.cashDelta != null && entry.cashDelta !== 0 && (
-          <span
-            style={{
-              color: entry.cashDelta > 0 ? 'var(--color-seafoam)' : 'var(--color-flame)',
-              fontWeight: 600,
-              flexShrink: 0,
-            }}
-          >
-            {entry.cashDelta > 0 ? '+' : ''}{formatCurrency(entry.cashDelta)}
-          </span>
-        )}
-      </div>
-
-      {/* Row 2: description text */}
-      <div style={{ color: 'var(--color-mist)', lineHeight: '1.4' }}>
-        {formatLogText(entry.text)}
-      </div>
-    </div>
+function LogText({ text }: { text: string }) {
+  return text.split(MONEY_RE).map((part, i) =>
+    /^[+-]\$/.test(part)
+      ? <span key={i} className={`font-semibold ${part.startsWith('+') ? 'text-seafoam' : 'text-flame'}`}>{part}</span>
+      : part,
   )
 }
 
+/**
+ * Log lines carry a "T12 " prefix and a zero-based "(pos 3)". Both have their own
+ * column here, and the board counts from 01, so drop them from the sentence.
+ */
+const readable = (text: string) =>
+  text.replace(/^T\d+\s+/, '').replace(/\s*\(pos \d+\)/, '').replace(' → ', ' and landed on ').replace('PAYDAY', 'Paycheck')
+
+/** The latest event under the board, with the full history one click away. */
 export function TurnLog() {
-  const game = useGameStore((s) => s.game)
-
-  if (!game || game.turnLog.length === 0) {
-    return (
-      <div
-        style={{
-          border: '1px solid var(--color-rim)',
-          borderRadius: '2px',
-          padding: '8px 12px',
-          fontFamily: 'var(--font-data)',
-          fontSize: '10px',
-          color: 'var(--color-fog)',
-        }}
-      >
-        No events yet
-      </div>
-    )
-  }
-
-  const entries = [...game.turnLog].reverse()
+  const log = useGameStore((s) => s.game?.turnLog)
+  const turn = useGameStore((s) => s.game?.turn)
+  const toggleHelp = useUIStore((s) => s.toggleHelp)
+  const [open, setOpen] = useState(false)
+  if (!log) return null
+  const latest = log.at(-1)
 
   return (
-    <div style={{ border: '1px solid var(--color-rim)', borderRadius: '2px', overflow: 'hidden' }}>
-      <div
-        style={{
-          borderBottom: '1px solid var(--color-rim)',
-          padding: '4px 10px',
-          fontFamily: 'var(--font-data)',
-          fontSize: '9px',
-          color: 'var(--color-fog)',
-          letterSpacing: '0.12em',
-          textTransform: 'uppercase',
-          display: 'flex',
-          justifyContent: 'space-between',
-        }}
-      >
-        <span>Event Log</span>
-        <span>{game.turnLog.length} events</span>
+    <section className="panel overflow-hidden !rounded-[12px]" aria-label="Turn history">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
+        <span className="label-mono">{latest && latest.turn !== turn ? 'Last turn' : 'This turn'}</span>
+        <p className="min-w-0 flex-[1_1_220px] text-[14px]" aria-live="polite">
+          {latest ? <LogText text={readable(latest.text)} /> : 'No moves yet.'}
+        </p>
+        <div className="flex gap-1">
+          {log.length > 0 && (
+            <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="min-h-[34px] rounded-md px-2 text-[13px] font-semibold text-seafoam hover:bg-sage">
+              {open ? 'Hide history' : 'History'}
+            </button>
+          )}
+          <button onClick={toggleHelp} title="Keyboard shortcuts (?)" className="hidden min-h-[34px] rounded-md px-2 text-[13px] font-semibold text-seafoam hover:bg-sage md:block">
+            ? Shortcuts
+          </button>
+        </div>
       </div>
-      <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
-        {entries.map((entry) => (
-          <EntryRow key={entry.id} entry={entry} />
-        ))}
-      </div>
-    </div>
+      {open && (
+        <ol className="max-h-[300px] divide-y divide-rim overflow-y-auto border-t border-rim">
+          {[...log].reverse().map((entry, i) => <EntryRow key={`${entry.id}_${i}`} entry={entry} />)}
+        </ol>
+      )}
+    </section>
+  )
+}
+
+function EntryRow({ entry }: { entry: TurnLogEntry }) {
+  return (
+    <li className="flex items-baseline gap-4 px-4 py-2 text-[13px]">
+      <span className="w-14 flex-shrink-0 font-data text-[12px] font-medium text-fog">Turn {entry.turn}</span>
+      <span className="min-w-0 flex-1 leading-snug"><LogText text={readable(entry.text)} /></span>
+      {entry.fromPos != null && entry.toPos != null && (
+        <span className="flex-shrink-0 font-data text-[12px] font-medium text-fog">{spaceNumber(entry.fromPos)} → {spaceNumber(entry.toPos)}</span>
+      )}
+      {entry.cashDelta != null && entry.cashDelta !== 0 && (
+        <span className={`money flex-shrink-0 ${entry.cashDelta > 0 ? 'text-seafoam' : 'text-flame'}`}>
+          {entry.cashDelta > 0 ? '+' : ''}{formatCurrency(entry.cashDelta)}
+        </span>
+      )}
+    </li>
   )
 }

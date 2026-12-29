@@ -39,13 +39,13 @@ export default function App() {
 
   const handleStartTutorial = () => {
     // A clean solo Rat Race game; the driver scripts the dice from here.
-    initGame([{ name: 'You', color: '#3b82f6', profile: STARTING_PROFILES[0], dreamId: DREAMS[0].id }])
+    initGame([{ name: 'You', color: '#CED9FB', profile: STARTING_PROFILES[0], dreamId: DREAMS[0].id }])
     useTutorialStore.getState().start()
     setScreen('game')
   }
 
   return (
-    <div className="font-sans antialiased">
+    <div>
       {screen === 'menu' && (
         <MainMenuScreen
           onNewGame={handleNewGame}
@@ -60,7 +60,7 @@ export default function App() {
       )}
       {screen === 'codex' && <CodexScreen onBack={() => setScreen('menu')} />}
       {screen === 'lobby' && (
-        <LobbyScreen onStart={() => setScreen('game')} />
+        <LobbyScreen onStart={() => setScreen('game')} onBack={() => setScreen('menu')} />
       )}
       {screen === 'game' && <GameScreen />}
       {screen === 'results' && (

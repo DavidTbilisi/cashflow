@@ -24,6 +24,8 @@ export function TutorialSpotlight({ target }: { target?: string }) {
       const r = el.getBoundingClientRect()
       setRect({ top: r.top, left: r.left, width: r.width, height: r.height })
     }
+    // The target can be below the fold on a phone.
+    document.querySelector(`[data-tutorial="${target}"]`)?.scrollIntoView({ block: 'center' })
     measure()
     const id = window.setInterval(measure, 300)
     window.addEventListener('resize', measure)
@@ -44,9 +46,9 @@ export function TutorialSpotlight({ target }: { target?: string }) {
         left: rect.left - pad,
         width: rect.width + pad * 2,
         height: rect.height + pad * 2,
-        border: '2px solid var(--color-gold)',
-        borderRadius: '6px',
-        boxShadow: '0 0 0 9999px rgba(7,10,18,0.55), 0 0 16px 2px rgba(200,150,60,0.6)',
+        border: '2px solid var(--color-pine)',
+        borderRadius: '14px',
+        boxShadow: '0 0 0 9999px rgba(24,40,34,0.42)',
         transition: 'top 0.2s, left 0.2s, width 0.2s, height 0.2s',
       }}
     />

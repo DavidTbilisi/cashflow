@@ -1,237 +1,173 @@
+import type { ReactNode } from 'react'
 import { useGameStore } from '../../store/gameStore'
-import { ESBIIndicator } from '../progress/ESBIIndicator'
-import { PassiveIncomeGauge } from '../financial/PassiveIncomeGauge'
-import { TimeGauge } from '../financial/TimeGauge'
-import { SocialGauge } from '../financial/SocialGauge'
 import { computeSummary } from '../../domain/services/financialCalc'
 import { canEnterFastTrack } from '../../domain/rules/winRules'
+import type { GameState, PlayerState } from '../../domain/entities/types'
 import { formatCurrency } from '../../utils/currency'
-import { InfoLabel, TERM_INFO, type ConceptInfo } from '../ui/conceptInfo'
-import { KbdHint } from '../ui/KbdHint'
+import { valueColor } from '../../utils/colors'
 import { useShortcutBadge } from '../../hooks/useGameShortcuts'
+import { ESBIIndicator } from '../progress/ESBIIndicator'
+import { PassiveIncomeGauge } from '../financial/PassiveIncomeGauge'
+import { InfoLabel, TERM_INFO } from '../ui/conceptInfo'
+import { KbdHint } from '../ui/KbdHint'
 
-export function PlayerPanel() {
+const DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅']
+
+/** "Your position": who you are, what you hold and how far the Fast Track is. */
+export function PositionCard() {
   const game = useGameStore((s) => s.game)
-  const dispatch = useGameStore((s) => s.dispatch)
-  const rollDiceWith = useGameStore((s) => s.rollDiceWith)
-  const moveToFastTrack = useGameStore((s) => s.moveToFastTrack)
-  const phase = game?.currentTurnPhase
-
   if (!game) return null
-
   const player = game.players[game.currentPlayerIndex]
   const summary = computeSummary(player.finances)
-  const onFastTrack = player.boardTrack === 'fast_track'
-  const idle = phase === 'idle'
-
-  const canRoll = phase === 'idle'
-  const canEndTurn = phase === 'end_check'
-  const mustSkip = player.skipTurns > 0
-  const canPromote = idle && canEnterFastTrack(player)
-  const steps = (game.lastDiceRoll ?? []).reduce((a, b) => a + b, 0)
-
-  // Badges come from the shortcut registry — they appear only when the key is live.
-  const primaryBadge = useShortcutBadge('primary')
-  const fastTrackBadge = useShortcutBadge('fastTrack')
 
   return (
-    <div
-      className="w-52 flex flex-col p-3 gap-4 flex-shrink-0"
-      style={{
-        background: 'var(--color-paper)',
-        borderLeft: '1px solid var(--color-iris)',
-        boxShadow: '-1px 0 14px rgba(176,107,255,0.22)',
-      }}
-    >
-      <div className="pb-3" style={{ borderBottom: '1px solid var(--color-rim)' }}>
-        <div className="flex items-center gap-2 mb-2">
-          <div
-            className="w-2.5 h-2.5 rounded-full anim-pulse"
-            style={{ background: player.color, color: player.color, boxShadow: `0 0 8px ${player.color}` }}
-          />
-          <span
-            className="font-semibold text-sm"
-            style={{ color: 'var(--color-snow)', fontFamily: 'var(--font-ui)' }}
-          >
-            {player.name}
-          </span>
+    <section className="panel p-5 lg:p-6" aria-label="Your position">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="label-mono">Your position</p>
+          <p className="mt-1 truncate text-[14px] text-fog">
+            <span className="font-semibold text-snow">{player.name}</span>
+            {player.profession && ` · ${player.profession}`}
+          </p>
         </div>
         <ESBIIndicator quadrant={player.quadrant} size="lg" />
-        <div className="flex gap-3 mt-2 flex-wrap" style={{ color: 'var(--color-fog)' }}>
-          <span className="text-[11px]">
-            Track: <span style={{ color: 'var(--color-mist)' }} className="capitalize">
-              {player.boardTrack.replace('_', ' ')}
-            </span>
-          </span>
-          <span className="text-[11px]">
-            Pos: <span style={{ color: 'var(--color-mist)' }}>{player.boardPosition}</span>
-          </span>
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-4" data-tutorial="finances">
+        <div>
+          <InfoLabel info={TERM_INFO.cash} className="text-[13px] text-fog">Cash on hand</InfoLabel>
+          <p className="money mt-0.5 text-[28px] leading-tight lg:text-[32px]">{formatCurrency(player.finances.cashBalance)}</p>
         </div>
-      </div>
-
-      {game.lastDiceRoll && (
-        <div className="flex gap-2 justify-center py-1">
-          {game.lastDiceRoll.map((d, i) => (
-            <div
-              key={i}
-              className="arcade-clip-sm w-10 h-10 flex items-center justify-center text-xl font-black"
-              style={{ background: 'var(--color-snow)', color: 'var(--color-ink)', boxShadow: '0 0 14px rgba(242,236,255,0.55)' }}
-            >
-              {['⚀','⚁','⚂','⚃','⚄','⚅'][d - 1]}
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="space-y-2" data-tutorial="finances">
-        <StatRow label="Cash" value={formatCurrency(player.finances.cashBalance)} color="var(--color-seafoam)" info={TERM_INFO.cash} />
-        <StatRow
-          label="Monthly CF"
-          value={formatCurrency(summary.monthlyCashFlow)}
-          color={summary.monthlyCashFlow >= 0 ? 'var(--color-seafoam)' : 'var(--color-flame)'}
-          info={TERM_INFO.cashFlow}
-        />
-        <StatRow
-          label="Passive /mo"
-          value={formatCurrency(summary.totalPassiveIncome)}
-          color="var(--color-azure)"
-          info={TERM_INFO.passiveIncome}
-        />
-      </div>
-
-      <div className="pt-1" style={{ borderTop: '1px solid var(--color-rim)' }} data-tutorial="passive">
-        <PassiveIncomeGauge player={player} />
-      </div>
-
-      <div className="pt-1" style={{ borderTop: '1px solid var(--color-rim)' }}>
-        <TimeGauge player={player} />
-      </div>
-
-      <div className="pt-1" style={{ borderTop: '1px solid var(--color-rim)' }}>
-        <SocialGauge player={player} />
-      </div>
-
-      {onFastTrack && (
-        <div className="space-y-1.5 pt-2" style={{ borderTop: '1px solid var(--color-rim)' }}>
-          <p className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'var(--color-fog)' }}>
-            CASHFLOW Day
+        <div>
+          <InfoLabel info={TERM_INFO.cashFlow} className="text-[13px] text-fog">Monthly cash flow</InfoLabel>
+          <p className="money mt-0.5 text-[24px] leading-[1.45] lg:text-[28px]" style={{ color: valueColor(summary.monthlyCashFlow) }}>
+            {summary.monthlyCashFlow > 0 ? '+' : ''}{formatCurrency(summary.monthlyCashFlow)}
           </p>
-          <StatRow label="Day income" value={formatCurrency(player.cashflowDayIncome)} color="var(--color-honey)" />
-          <StatRow label="Win at" value={formatCurrency(player.cashflowDayGoal)} color="var(--color-gold)" />
-          <div className="neon-bar h-2">
-            <div
-              className="neon-bar-fill"
-              style={{
-                width: `${player.cashflowDayGoal > 0 ? Math.min(100, Math.round((player.cashflowDayIncome / player.cashflowDayGoal) * 100)) : 0}%`,
-                background: 'var(--color-gold)',
-                boxShadow: '0 0 10px var(--color-gold)',
-              }}
-            />
-          </div>
         </div>
-      )}
-
-      <div className="mt-auto space-y-2">
-        {canPromote && (
-          <button
-            onClick={moveToFastTrack}
-            className="arcade-clip-sm w-full py-2 font-semibold text-xs tracking-[0.12em] uppercase transition-all hover:brightness-110 active:scale-[0.98]"
-            style={{ background: 'var(--color-gold)', color: 'var(--color-ink)', border: 'none', boxShadow: '0 0 16px rgba(255,201,60,0.45)', cursor: 'pointer' }}
-          >
-            Move to Fast Track →{fastTrackBadge && <KbdHint k={fastTrackBadge} />}
-          </button>
-        )}
-
-        {phase === 'rolling' ? (
-          // Step 2 of the turn: the dice are cast, now a dedicated button advances the pawn.
-          <button
-            data-tutorial="primary-action"
-            onClick={() => dispatch({ type: 'MOVE_COMPLETE' })}
-            className="arcade-clip-sm w-full py-3 font-semibold text-xs tracking-[0.12em] uppercase transition-all hover:brightness-110 active:scale-[0.98]"
-            style={{
-              background: 'var(--color-azure)',
-              color: 'var(--color-ink)',
-              border: 'none',
-              boxShadow: '0 0 16px rgba(45,226,255,0.45)',
-              cursor: 'pointer',
-            }}
-          >
-            {`Move Pawn (${steps}) →`}{primaryBadge && <KbdHint k={primaryBadge} />}
-          </button>
-        ) : canRoll && onFastTrack && player.fastTrackDiceChoice && !mustSkip ? (
-          // Fast Track Charity perk: choose 1, 2, or 3 dice this turn.
-          <div className="space-y-1.5">
-            <p className="text-[9px] uppercase tracking-widest text-center" style={{ color: 'var(--color-fog)' }}>
-              Charity · choose your dice
-            </p>
-            <div className="flex gap-1.5">
-              {[1, 2, 3].map((n) => (
-                <button
-                  key={n}
-                  onClick={() => rollDiceWith(n)}
-                  className="arcade-clip-sm flex-1 py-3 font-bold text-base transition-all hover:brightness-110 active:scale-[0.98]"
-                  style={{ background: 'var(--color-seafoam)', color: 'var(--color-ink)', border: 'none', boxShadow: '0 0 16px rgba(46,242,166,0.45)', cursor: 'pointer' }}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          // Step 1 of the turn: roll the dice (or skip / lose a turn).
-          <button
-            data-tutorial="primary-action"
-            onClick={() => dispatch({ type: 'ROLL_DICE' })}
-            disabled={!canRoll}
-            className="arcade-clip-sm w-full py-3 font-semibold text-xs tracking-[0.12em] uppercase transition-all hover:brightness-110 active:scale-[0.98]"
-            style={{
-              background: canRoll ? (mustSkip ? 'var(--color-flame)' : 'var(--color-seafoam)') : 'var(--color-rim)',
-              color: canRoll ? 'var(--color-ink)' : 'var(--color-fog)',
-              cursor: canRoll ? 'pointer' : 'not-allowed',
-              border: 'none',
-              boxShadow: canRoll ? (mustSkip ? '0 0 16px rgba(255,77,109,0.45)' : '0 0 16px rgba(46,242,166,0.45)') : 'none',
-            }}
-          >
-            {mustSkip ? `Lose Turn (${player.skipTurns})` : onFastTrack || player.extraDiceTurns > 0 ? 'Roll 2 Dice' : 'Roll Die'}
-            {canRoll && primaryBadge && <KbdHint k={primaryBadge} />}
-          </button>
-        )}
-
-        <button
-          data-tutorial="end-turn"
-          onClick={() => dispatch({ type: 'END_TURN' })}
-          disabled={!canEndTurn}
-          className="arcade-clip-sm w-full py-2 text-xs font-medium tracking-wider uppercase transition-all"
-          style={{
-            border: `1px solid ${canEndTurn ? 'var(--color-wire)' : 'var(--color-rim)'}`,
-            color: canEndTurn ? 'var(--color-mist)' : 'var(--color-fog)',
-            cursor: canEndTurn ? 'pointer' : 'not-allowed',
-            background: 'transparent',
-          }}
-          onMouseEnter={(e) => { if (!canEndTurn) return; e.currentTarget.style.background = 'rgba(176,107,255,0.10)'; e.currentTarget.style.borderColor = 'var(--color-iris)'; e.currentTarget.style.color = 'var(--color-snow)'; e.currentTarget.style.boxShadow = '0 0 16px rgba(176,107,255,0.35)' }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = canEndTurn ? 'var(--color-wire)' : 'var(--color-rim)'; e.currentTarget.style.color = canEndTurn ? 'var(--color-mist)' : 'var(--color-fog)'; e.currentTarget.style.boxShadow = 'none' }}
-        >
-          End Turn{canEndTurn && primaryBadge && <KbdHint k={primaryBadge} />}
-        </button>
       </div>
+
+      <div className="mt-4 border-t border-rim pt-4" data-tutorial="passive">
+        {player.boardTrack === 'fast_track' ? <CashflowDayGoal player={player} /> : <PassiveIncomeGauge player={player} />}
+      </div>
+    </section>
+  )
+}
+
+function CashflowDayGoal({ player }: { player: PlayerState }) {
+  const { cashflowDayIncome: income, cashflowDayGoal: goal } = player
+  const pct = goal > 0 ? Math.min(100, Math.round((income / goal) * 100)) : 0
+  return (
+    <div>
+      <div className="mb-2 flex items-baseline justify-between">
+        <span className="text-[14px] font-semibold">Cashflow Day goal</span>
+        <span className="money text-[14px]">{pct}%</span>
+      </div>
+      <div className="track h-2.5"><div className="track-fill bg-pine" style={{ width: `${pct}%` }} /></div>
+      <p className="mt-2 text-[13px] text-fog">{formatCurrency(income)} of {formatCurrency(goal)} per Cashflow Day</p>
     </div>
   )
 }
 
-function StatRow({ label, value, color, info }: { label: string; value: string; color: string; info?: ConceptInfo }) {
-  return (
-    <div className="flex justify-between items-center">
-      {info ? (
-        <InfoLabel info={info} className="text-[11px]" style={{ color: 'var(--color-fog)' }}>{label}</InfoLabel>
-      ) : (
-        <span className="text-[11px]" style={{ color: 'var(--color-fog)' }}>{label}</span>
-      )}
-      <span
-        className="text-xs font-medium"
-        style={{ color, fontFamily: 'var(--font-data)' }}
+/** Headline and explanation for the current step of the turn. */
+function turnCopy(game: GameState, player: PlayerState, steps: number): { title: string; body: string } {
+  if (game.currentTurnPhase === 'rolling') {
+    return { title: `You rolled ${steps}.`, body: `Move ${steps} ${steps === 1 ? 'space' : 'spaces'} clockwise and see where you land.` }
+  }
+  if (game.currentTurnPhase === 'end_check') {
+    const bought = player.finances.assets.filter((a) => a.acquiredAtTurn === game.turn)
+    const income = bought.reduce((sum, a) => sum + a.monthlyPassiveIncome - a.monthlyExpense, 0)
+    if (bought.length > 0 && income > 0) {
+      return { title: 'Passive income grows.', body: `${bought.map((a) => a.name).join(' and ')} now earns ${formatCurrency(income)} each month.` }
+    }
+    return { title: 'Turn complete.', body: 'Check your position, then end your turn.' }
+  }
+  if (player.skipTurns > 0) {
+    return { title: 'You sit this one out.', body: `${player.skipTurns} ${player.skipTurns === 1 ? 'turn' : 'turns'} left to miss.` }
+  }
+  return { title: 'Ready to roll?', body: 'Move clockwise and resolve the space you land on.' }
+}
+
+/** The one thing to do next: roll, move or end the turn. */
+export function TurnCard() {
+  const game = useGameStore((s) => s.game)
+  const dispatch = useGameStore((s) => s.dispatch)
+  const rollDiceWith = useGameStore((s) => s.rollDiceWith)
+  const moveToFastTrack = useGameStore((s) => s.moveToFastTrack)
+  const primaryBadge = useShortcutBadge('primary')
+  const fastTrackBadge = useShortcutBadge('fastTrack')
+  if (!game) return null
+
+  const phase = game.currentTurnPhase
+  const player = game.players[game.currentPlayerIndex]
+  const onFastTrack = player.boardTrack === 'fast_track'
+  const mustSkip = player.skipTurns > 0
+  const steps = (game.lastDiceRoll ?? []).reduce((a, b) => a + b, 0)
+  const { title, body } = turnCopy(game, player, steps)
+  const badge = primaryBadge && <KbdHint k={primaryBadge} />
+
+  let action: ReactNode
+  if (phase === 'rolling') {
+    action = (
+      <button data-tutorial="primary-action" onClick={() => dispatch({ type: 'MOVE_COMPLETE' })} className="btn btn-primary w-full">
+        Move {steps} {steps === 1 ? 'space' : 'spaces'}{badge}
+      </button>
+    )
+  } else if (phase === 'end_check') {
+    action = (
+      <button data-tutorial="end-turn" onClick={() => dispatch({ type: 'END_TURN' })} className="btn btn-primary w-full">
+        End turn{badge}
+      </button>
+    )
+  } else if (phase === 'idle' && onFastTrack && player.fastTrackDiceChoice && !mustSkip) {
+    // Fast Track Charity perk: choose 1, 2, or 3 dice this turn.
+    action = (
+      <div>
+        <p className="mb-2 text-[13px] text-fog">Your charity lets you choose how many dice to roll.</p>
+        <div className="flex gap-2">
+          {[1, 2, 3].map((n) => (
+            <button key={n} onClick={() => rollDiceWith(n)} className="btn btn-primary flex-1 !px-2">
+              {n} {n === 1 ? 'die' : 'dice'}<KbdHint k={String(n)} />
+            </button>
+          ))}
+        </div>
+      </div>
+    )
+  } else {
+    action = (
+      <button
+        data-tutorial="primary-action"
+        onClick={() => dispatch({ type: 'ROLL_DICE' })}
+        disabled={phase !== 'idle'}
+        className="btn btn-primary w-full"
       >
-        {value}
-      </span>
-    </div>
+        {mustSkip ? 'Miss this turn' : onFastTrack || player.extraDiceTurns > 0 ? 'Roll 2 dice' : 'Roll die'}
+        {phase === 'idle' && badge}
+      </button>
+    )
+  }
+
+  return (
+    <section className="panel p-5 lg:p-6" aria-label="Turn action">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <span className="pill">{game.players.length > 1 ? `${player.name}’s turn` : 'Your turn'}</span>
+          <h2 className="display mt-3 text-[34px] lg:text-[39px]">{title}</h2>
+        </div>
+        {game.lastDiceRoll && phase !== 'idle' && (
+          <span className="flex gap-1 text-[44px] leading-none text-pine" role="img" aria-label={`Rolled ${game.lastDiceRoll.join(' and ')}`}>
+            {game.lastDiceRoll.map((d, i) => <span key={i}>{DICE_FACES[d - 1]}</span>)}
+          </span>
+        )}
+      </div>
+      <p className="mb-4 mt-1.5 text-[14px] leading-relaxed text-fog">{body}</p>
+      <div className="flex flex-col gap-2">
+        {action}
+        {phase === 'idle' && canEnterFastTrack(player) && (
+          <button onClick={moveToFastTrack} className="btn btn-dark w-full">
+            Move to the Fast Track{fastTrackBadge && <KbdHint k={fastTrackBadge} />}
+          </button>
+        )}
+      </div>
+    </section>
   )
 }

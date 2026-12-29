@@ -6,12 +6,17 @@ export type AnimEvent =
   | { type: 'anchor_unlock'; anchorId: string }
   | { type: 'card_flip' }
 
+/** Which in-game page is showing. Everything but `table` hides the board and its keys. */
+export type GameView = 'table' | 'sheet' | 'codex'
+
 interface UIState {
   animQueue: AnimEvent[]
   modalOpen: 'card' | 'necst' | 'leverage' | 'roadmap' | 'results' | null
   sidebarTab: 'balance' | 'cashflow' | 'assets'
   helpOpen: boolean
-  codexOpen: boolean
+  gameView: GameView
+  /** Principle the Codex should open on, when it was reached from a specific one. */
+  codexFocus: string | null
   enqueueAnim: (event: AnimEvent) => void
   dequeueAnim: () => AnimEvent | undefined
   openModal: (m: UIState['modalOpen']) => void
@@ -19,7 +24,8 @@ interface UIState {
   setSidebarTab: (tab: UIState['sidebarTab']) => void
   toggleHelp: () => void
   setHelp: (open: boolean) => void
-  setCodex: (open: boolean) => void
+  setGameView: (view: GameView) => void
+  openCodex: (principleId?: string) => void
 }
 
 export const useUIStore = create<UIState>((set, get) => ({
@@ -27,7 +33,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   modalOpen: null,
   sidebarTab: 'balance',
   helpOpen: false,
-  codexOpen: false,
+  gameView: 'table',
+  codexFocus: null,
   enqueueAnim: (event) => set((s) => ({ animQueue: [...s.animQueue, event] })),
   dequeueAnim: () => {
     const [head, ...rest] = get().animQueue
@@ -39,5 +46,6 @@ export const useUIStore = create<UIState>((set, get) => ({
   setSidebarTab: (tab) => set({ sidebarTab: tab }),
   toggleHelp: () => set((s) => ({ helpOpen: !s.helpOpen })),
   setHelp: (open) => set({ helpOpen: open }),
-  setCodex: (open) => set({ codexOpen: open }),
+  setGameView: (view) => set({ gameView: view, codexFocus: null }),
+  openCodex: (principleId) => set({ gameView: 'codex', codexFocus: principleId ?? null }),
 }))

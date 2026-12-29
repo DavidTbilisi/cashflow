@@ -20,67 +20,36 @@ export function TutorialCoach() {
         {active && step && (
           <motion.div
             key={step.id}
-            className="fixed bottom-4 left-1/2 z-[56] w-[340px]"
-            style={{ transform: 'translateX(-50%)' }}
+            // On a phone the buttons to press sit low on the page, so steps that wait
+            // for an action put the card at the top instead of over them.
+            className={`fixed inset-x-0 z-[56] mx-auto w-[min(360px,calc(100vw-24px))] md:bottom-4 md:top-auto ${
+              isManual ? 'bottom-[70px]' : 'top-[72px]'
+            }`}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             transition={{ type: 'spring', stiffness: 360, damping: 30 }}
           >
-            <div
-              className="overflow-hidden shadow-2xl"
-              style={{ background: 'var(--color-card)', border: '1px solid var(--color-gold)', borderRadius: '8px' }}
-            >
-              <div className="h-1" style={{ background: 'var(--color-gold)' }} />
-              <div className="p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] font-bold tracking-[0.2em] uppercase" style={{ color: 'var(--color-gold)' }}>
-                    Tutorial · {stepIndex + 1}/{TUTORIAL_STEPS.length}
-                  </span>
-                  <button
-                    onClick={skip}
-                    className="text-[10px] tracking-wider transition-opacity hover:opacity-100 opacity-60"
-                    style={{ color: 'var(--color-fog)', background: 'transparent', border: 'none', cursor: 'pointer' }}
-                  >
-                    Skip tutorial
-                  </button>
-                </div>
-
-                <h3 className="text-base font-semibold mb-1.5 leading-snug" style={{ fontFamily: 'var(--font-display)', color: 'var(--color-snow)' }}>
-                  {step.title}
-                </h3>
-                <p className="text-[13px] leading-relaxed mb-3" style={{ color: 'var(--color-mist)' }}>
-                  {step.body}
-                </p>
-
-                {/* Progress dots */}
-                <div className="flex items-center gap-1 mb-3">
-                  {TUTORIAL_STEPS.map((_, i) => (
-                    <div
-                      key={i}
-                      className="h-1 flex-1 transition-colors"
-                      style={{ background: i <= stepIndex ? 'var(--color-gold)' : 'var(--color-rim)', borderRadius: '1px' }}
-                    />
-                  ))}
-                </div>
-
-                {isManual ? (
-                  <button
-                    onClick={isLast ? skip : next}
-                    className="w-full py-2.5 text-xs font-semibold tracking-[0.1em] uppercase transition-opacity hover:opacity-90 active:scale-[0.98]"
-                    style={{ background: 'var(--color-gold)', color: 'var(--color-ink)', borderRadius: '4px', border: 'none', cursor: 'pointer' }}
-                  >
-                    {step.cta ?? 'Next →'}
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-2 py-1.5 px-1">
-                    <span className="tutorial-pulse-dot w-2 h-2 rounded-full flex-shrink-0" style={{ background: 'var(--color-gold)' }} />
-                    <span className="text-[11px] italic" style={{ color: 'var(--color-fog)' }}>
-                      {step.waiting ?? 'Complete the action to continue'}
-                    </span>
-                  </div>
-                )}
+            <div className="panel p-5 shadow-[0_12px_36px_rgba(24,40,34,.28)]">
+              <div className="flex items-center justify-between">
+                <span className="label-mono">Tutorial {stepIndex + 1} / {TUTORIAL_STEPS.length}</span>
+                <button onClick={skip} className="min-h-[32px] text-[13px] font-semibold text-seafoam underline decoration-wire underline-offset-4">
+                  Skip tutorial
+                </button>
               </div>
+              <h3 className="display mt-1.5 text-[28px]">{step.title}</h3>
+              <p className="mt-1.5 text-[14px] leading-relaxed text-mist">{step.body}</p>
+              <div className="track my-3.5 h-1.5">
+                <div className="track-fill bg-pine" style={{ width: `${((stepIndex + 1) / TUTORIAL_STEPS.length) * 100}%` }} />
+              </div>
+              {isManual ? (
+                <button onClick={isLast ? skip : next} className="btn btn-dark w-full">{(step.cta ?? 'Next').replace(' →', '')}</button>
+              ) : (
+                <p className="flex items-center gap-2.5 text-[14px] font-medium text-seafoam">
+                  <span className="tutorial-pulse-dot h-2 w-2 flex-shrink-0 rounded-full bg-seafoam" />
+                  {step.waiting ?? 'Complete the action to continue'}
+                </p>
+              )}
             </div>
           </motion.div>
         )}

@@ -8,6 +8,9 @@ import {
   type PrincipleCategory,
   type PrincipleSurface,
 } from '../domain/data/principles'
+import { practiceCaseFor } from '../domain/data/practiceCases'
+import { CATEGORY_ACCENT } from '../utils/colors'
+import { PracticeScreen } from './PracticeScreen'
 import { useDiscoveryStore, discoveredCount } from '../store/discoveryStore'
 
 interface Props {
@@ -16,16 +19,6 @@ interface Props {
   backLabel?: string
   /** Principle to open on, when the Codex was reached from a specific one. */
   focusId?: string | null
-}
-
-const CATEGORY_ACCENT: Record<PrincipleCategory, string> = {
-  foundations: '#537753',
-  mindset: '#A77046',
-  saving: '#57816D',
-  investing: '#53778D',
-  debt: '#AA634E',
-  earning: '#8577A0',
-  business: '#997F42',
 }
 
 const UNLOCK_HINT: Record<PrincipleSurface, string> = {
@@ -43,6 +36,8 @@ export function CodexScreen({ onBack, backLabel = 'Back to menu', focusId = null
   const [studyMode, setStudyMode] = useState(false)
   const [discoveredOnly, setDiscoveredOnly] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
+  /** Practice decisions replace the Codex while open: the list, or one principle's case. */
+  const [practice, setPractice] = useState<{ caseId: string | null } | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
 
   const discovered = useDiscoveryStore((s) => s.discovered)
@@ -89,24 +84,37 @@ export function CodexScreen({ onBack, backLabel = 'Back to menu', focusId = null
     })),
   ]
 
+  if (practice) {
+    return (
+      <PracticeScreen
+        initialCaseId={practice.caseId}
+        onBack={() => setPractice(null)}
+        onReadPrinciple={(id) => { setSelectedId(id); setPractice(null) }}
+      />
+    )
+  }
+
   return (
     <div ref={scroller} className="h-screen overflow-y-auto bg-[#F8F4E9]">
       <div className="mx-auto max-w-[1276px] px-4 pb-14 lg:px-6">
-        <header className="flex h-[71px] items-center justify-between border-b border-[#CCD6C3]">
-          <span className="display text-[34px] lg:text-[39px]">Freedom Street</span>
-          <button onClick={onBack} className="btn btn-outline btn-sm">{backLabel}</button>
+        <header className="flex h-[71px] items-center justify-between gap-2 border-b border-[#CCD6C3]">
+          <span className="display text-[22px] min-[360px]:whitespace-nowrap min-[360px]:text-[26px] sm:text-[34px] lg:text-[39px]">Freedom Street</span>
+          <div className="flex gap-2">
+            <button onClick={() => setPractice({ caseId: null })} className="btn btn-dark btn-sm">Practice</button>
+            <button onClick={onBack} className="btn btn-outline btn-sm whitespace-nowrap">{backLabel}</button>
+          </div>
         </header>
 
         <div className={`${selectedId ? 'hidden lg:flex' : 'flex'} mt-7 flex-wrap items-start justify-between gap-6`}>
           <div>
             <h1 className="display text-[52px] lg:text-[76px]">Wealth Codex</h1>
             <p className="mt-1 max-w-[560px] text-[16px] leading-relaxed text-fog">
-              The money principles behind the game. You unlock each one by meeting it in play.
+              The money principles behind the game. Unlock each one by meeting it in play or in a practice decision.
             </p>
           </div>
 
           <div className="w-full rounded-[8px] bg-forest p-4 text-card sm:w-[310px]">
-            <p className="label-mono !text-[#CFE0CF]">Discovered in play</p>
+            <p className="label-mono !text-[#CFE0CF]">Discovered</p>
             <div className="flex min-h-[52px] items-center justify-between gap-3">
               <span className="display text-[44px] !text-card">{found} / {total}</span>
               {found > 0 && !confirmReset && (
@@ -226,6 +234,7 @@ export function CodexScreen({ onBack, backLabel = 'Back to menu', focusId = null
                 discovered={!!discovered[reading.id]}
                 revealed={isRevealed(reading)}
                 onStudy={() => setStudyMode(true)}
+                onPractice={practiceCaseFor(reading.id) ? () => setPractice({ caseId: reading.id }) : undefined}
                 onBack={onBack}
                 backLabel={backLabel}
               />
@@ -245,11 +254,13 @@ function Toggle({ active, onClick, title, children }: { active: boolean; onClick
   )
 }
 
-function Reader({ principle: p, discovered, revealed, onStudy, onBack, backLabel }: {
+function Reader({ principle: p, discovered, revealed, onStudy, onPractice, onBack, backLabel }: {
   principle: Principle
   discovered: boolean
   revealed: boolean
   onStudy: () => void
+  /** Opens this principle's practice decision; absent when it has none. */
+  onPractice?: () => void
   onBack: () => void
   backLabel: string
 }) {
@@ -274,14 +285,16 @@ function Reader({ principle: p, discovered, revealed, onStudy, onBack, backLabel
           </div>
           <p className="label-mono mt-6">Sources</p>
           <p className="mt-1.5 text-[15px] leading-relaxed">{p.sources.join(', ')}</p>
+          {onPractice && <button onClick={onPractice} className="btn btn-dark btn-sm mt-6">Practice this decision</button>}
         </>
       ) : (
         <div className="mt-6 rounded-[7px] bg-paper p-4 lg:p-5">
           <h3 className="display text-[34px]">Still to discover</h3>
           <p className="label-mono mt-4">How to unlock it</p>
-          <p className="mt-1.5 text-[15px] leading-relaxed">{UNLOCK_HINT[p.surface]}</p>
+          <p className="mt-1.5 text-[15px] leading-relaxed">{UNLOCK_HINT[p.surface]}{onPractice && ' Or try its practice decision.'}</p>
           <div className="mt-6 flex flex-wrap gap-2.5">
-            <button onClick={onStudy} className="btn btn-dark btn-sm">Turn on study mode</button>
+            {onPractice && <button onClick={onPractice} className="btn btn-dark btn-sm">Practice this decision</button>}
+            <button onClick={onStudy} className={`btn btn-sm ${onPractice ? 'btn-outline' : 'btn-dark'}`}>Turn on study mode</button>
             <button onClick={onBack} className="btn btn-outline btn-sm">{backLabel}</button>
           </div>
         </div>

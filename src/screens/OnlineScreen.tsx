@@ -77,7 +77,7 @@ function Entrance({ invited, onBack }: Props) {
         <div className="mt-5 grid gap-3 md:grid-cols-2">
           <section className="panel flex flex-col p-4 lg:p-5">
             <h2 className="text-[18px] font-semibold">Start a new room</h2>
-            <p className="mb-4 mt-1 text-[14px] leading-relaxed text-fog">You host. Up to {MAX_PLAYERS - 1} friends can join. Keep the game open on this device while you play.</p>
+            <p className="mb-4 mt-1 text-[14px] leading-relaxed text-fog">You host. Up to {MAX_PLAYERS - 1} friends can join. Keep the game open on this device while you play. If you drop out, another player takes over.</p>
             <button onClick={() => createRoom(me)} disabled={busy || !named} className="btn btn-primary mt-auto w-full">
               {busy ? 'Connecting…' : named ? 'Create a room' : 'Enter your name first'}
             </button>
@@ -116,7 +116,7 @@ function WaitingRoom() {
       {!isHost && !reconnecting && (
         <p role="status" className="mt-1 text-[16px] text-fog">Waiting for {seats.find((s) => s.isHost)?.name} to start the game.</p>
       )}
-      {reconnecting && <p role="status" className="mt-2 text-[15px] font-medium text-flame">Lost the host. Reconnecting…</p>}
+      {reconnecting && <p role="status" className="mt-2 text-[15px] font-medium text-flame">Lost the host. If they don’t come back, another player takes over.</p>}
 
       <section className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-[10px] bg-forest px-5 py-4 text-card" aria-label="Invite friends">
         <div>

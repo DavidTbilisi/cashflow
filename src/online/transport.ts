@@ -17,8 +17,11 @@ export type ConnectError = 'not_found' | 'taken' | 'offline'
 
 /** How browsers reach each other. Tests swap in one that stays in memory. */
 export interface Transport {
-  /** Rejects with a ConnectError. */
-  listen: (code: string, onLink: (link: Link) => void) => Promise<Listener>
+  /**
+   * Rejects with a ConnectError. Only one browser can hold a code at a time, which is what
+   * keeps a room to one host. `onTaken`: we lost touch, and someone else holds the code now.
+   */
+  listen: (code: string, onLink: (link: Link) => void, onTaken: () => void) => Promise<Listener>
   /** Rejects with a ConnectError. */
   connect: (code: string) => Promise<Link>
 }
@@ -58,7 +61,7 @@ function wrap(conn: DataConnection, onDone?: () => void): Link {
 
 /** Direct browser-to-browser connections. PeerJS's public server only introduces the two sides. */
 export const peerTransport: Transport = {
-  listen: async (code, onLink) => {
+  listen: async (code, onLink, onTaken) => {
     const { Peer } = await import('peerjs')
     return new Promise((resolve, reject) => {
       const peer: PeerType = new Peer(peerId(code))
@@ -71,6 +74,7 @@ export const peerTransport: Transport = {
       })
       peer.on('error', (e) => {
         if (!ready) { peer.destroy(); reject(toError(e)) }
+        else if (toError(e) === 'taken') { peer.destroy(); onTaken() }
       })
     })
   },
@@ -79,12 +83,21 @@ export const peerTransport: Transport = {
     const { Peer } = await import('peerjs')
     return new Promise((resolve, reject) => {
       const peer: PeerType = new Peer()
-      const fail = (reason: ConnectError) => { clearTimeout(timer); peer.destroy(); reject(reason) }
+      let connected = false
+      const fail = (reason: ConnectError) => {
+        // A host who opens the room while we knock can answer before a late "nobody there" arrives.
+        // Once connected, the introduction server's errors no longer matter.
+        if (connected) return
+        clearTimeout(timer)
+        peer.destroy()
+        reject(reason)
+      }
       const timer = setTimeout(() => fail('offline'), CONNECT_TIMEOUT)
       peer.on('error', (e) => fail(toError(e)))
       peer.on('open', () => {
         const conn = peer.connect(peerId(code), { reliable: true })
         conn.on('open', () => {
+          connected = true
           clearTimeout(timer)
           resolve(wrap(conn, () => peer.destroy()))
         })

@@ -44,6 +44,24 @@ export function buildDecks(seed: number): Record<CardType, Card[]> {
   ) as Record<CardType, Card[]>
 }
 
+/** Decks for a game whose own decks were lost: every card not in `seen`, freshly shuffled. */
+export function rebuildDecks(seed: number, seen: Iterable<string>): Record<CardType, Card[]> {
+  const gone = new Set(seen)
+  return Object.fromEntries(
+    Object.entries(buildDecks(seed)).map(([type, cards]) => [type, cards.filter((c) => !gone.has(c.id))]),
+  ) as Record<CardType, Card[]>
+}
+
+/** Discard piles from card ids alone. */
+export function pilesOf(ids: string[]): Partial<Record<CardType, Card[]>> {
+  const wanted = new Set(ids)
+  return Object.fromEntries(
+    Object.entries(ALL_DECKS)
+      .map(([type, cards]) => [type, cards.filter((c) => wanted.has(c.id))] as const)
+      .filter(([, cards]) => cards.length > 0),
+  )
+}
+
 export function drawCard(
   deck: Card[],
   discard: Card[],

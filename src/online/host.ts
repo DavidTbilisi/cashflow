@@ -1,7 +1,7 @@
 import type { GameState } from '../domain/entities/types'
 import type { TurnAction } from '../store/gameStore'
 import {
-  checkAction, cleanProfile, shareGame, MAX_PLAYERS, PROTOCOL,
+  checkAction, cleanProfile, nextHosts, shareGame, MAX_PLAYERS, PROTOCOL,
   type GuestMessage, type HostMessage, type Profile, type RoomPhase, type Seat,
 } from './protocol'
 import type { Link, Listener, Transport } from './transport'
@@ -19,7 +19,7 @@ export interface GamePort {
   remove: (playerId: string) => void
 }
 
-/** Enough to open the same room again after the host's page reloads. */
+/** Enough to open the same room again: after the host's page reloads, or on another player's device. */
 export interface RoomRecord {
   code: string
   phase: RoomPhase
@@ -43,6 +43,7 @@ export class RoomHost {
   private listener: Listener | null = null
   private timer: ReturnType<typeof setInterval> | null = null
   private rev = 0
+  private readonly hostSeat: string
   private nextSeat = 1
 
   constructor(
@@ -59,10 +60,12 @@ export class RoomHost {
     } else {
       this.seats = [{ ...cleanProfile(from, 'Host'), id: 's0', color: SEAT_COLORS[0], connected: true, isHost: true }]
     }
+    this.hostSeat = this.seats.find((s) => s.isHost)!.id
   }
 
-  async open(transport: Transport) {
-    this.listener = await transport.listen(this.code, (link) => this.welcome(link))
+  /** `onTaken`: another player became the host while this device was out of touch. */
+  async open(transport: Transport, onTaken: () => void) {
+    this.listener = await transport.listen(this.code, (link) => this.welcome(link), onTaken)
     this.timer = setInterval(() => this.checkGuests(), PING_EVERY)
   }
 
@@ -73,7 +76,7 @@ export class RoomHost {
   // ── What the host does ─────────────────────────────────────────────────────
 
   setProfile(profile: Profile) {
-    this.updateSeat('s0', cleanProfile(profile, 'Host'))
+    this.updateSeat(this.hostSeat, cleanProfile(profile, 'Host'))
   }
 
   start() {
@@ -102,10 +105,24 @@ export class RoomHost {
   }
 
   close() {
-    for (const g of this.guests) {
-      this.send(g, { t: 'refused', reason: 'closed' })
-      g.link.close()
-    }
+    for (const g of this.guests) this.send(g, { t: 'refused', reason: 'closed' })
+    this.disband()
+  }
+
+  /** Leave the game and let the next player host it. False when nobody is here to. */
+  handOver(): boolean {
+    const next = nextHosts(this.seats, this.game.get())[0]
+    const guest = next && this.guestAt(next.id)
+    if (!guest) return false
+    this.game.remove(playerIdFor(this.seats, this.hostSeat))
+    this.send(guest, { t: 'next' })
+    this.disband()
+    return true
+  }
+
+  /** Hang up without ending the room: guests look for whoever hosts it next. */
+  disband() {
+    for (const g of this.guests) g.link.close()
     this.guests.clear()
     if (this.timer) clearInterval(this.timer)
     this.listener?.close()
@@ -137,6 +154,9 @@ export class RoomHost {
         guest.token = m.token
         const known = this.seats.find((s) => this.tokens[s.id] === m.token)
         if (known) return this.seat(guest, known.id)
+        // After a change of host nobody's token is known yet, so go by the seat they had.
+        const had = this.seats.find((s) => s.id === m.seat)
+        if (had && !had.connected && !this.tokens[had.id]) return this.seat(guest, had.id)
         if (this.phase === 'playing') return this.sendRoom(guest) // they can pick up an empty seat
         if (this.seats.length >= MAX_PLAYERS) return this.refuse(guest, 'full')
         const id = `s${this.nextSeat++}`
@@ -193,7 +213,7 @@ export class RoomHost {
 
   /** Free a seat: in the waiting room it disappears, in a game that player is out. */
   private vacate(seatId: string) {
-    if (seatId === 's0' || !this.seats.some((s) => s.id === seatId)) return
+    if (seatId === this.hostSeat || !this.seats.some((s) => s.id === seatId)) return
     if (this.phase === 'lobby') {
       this.seats = this.seats.filter((s) => s.id !== seatId)
       this.changed()

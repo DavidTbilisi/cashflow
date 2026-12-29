@@ -27,6 +27,7 @@ async function friend(name: string, token = `token-for-${name}`) {
     onGame: (g) => { f.game = g },
     onReconnecting: (r) => { f.reconnecting = r },
     onRefused: (r) => { f.refused = r },
+    onHostGone: async () => false,
   })
   await f.me.join()
   return f

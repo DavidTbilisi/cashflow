@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import type { GameState } from '../domain/entities/types'
 import { STARTING_PROFILES } from '../domain/data/startingProfiles'
 import { DREAMS } from '../domain/data/fastTrack'
 import { initDice } from '../domain/services/diceService'
@@ -7,7 +6,7 @@ import { runUngated, setActionGate, useGameStore, type TurnAction } from '../sto
 import { randomSeed } from '../utils/randomSeed'
 import { RoomGuest } from './guest'
 import { RoomHost, type GamePort, type RoomRecord } from './host'
-import { cleanProfile, makeCode, type Profile, type RefusedReason, type RoomPhase, type Seat } from './protocol'
+import { adoptGame, cleanProfile, makeCode, type Profile, type RefusedReason, type RoomPhase, type Seat } from './protocol'
 import { peerTransport, type ConnectError, type Transport } from './transport'
 
 const ROOM_KEY = 'freedom_street_room'
@@ -25,6 +24,8 @@ interface RoomState {
   seats: Seat[]
   mySeatId: string | null
   reconnecting: boolean
+  /** This player became the host when the last one went, and hasn't been told yet. */
+  tookOver: boolean
   /** Why the last attempt failed, or why the room ended. */
   error: string | null
 
@@ -37,6 +38,9 @@ interface RoomState {
   startGame: () => void
   playAgain: () => void
   removeSeat: (seatId: string) => void
+  /** Host only: leave, and let the next player host. Closes the room when nobody is there. */
+  handOver: () => void
+  dismissTookOver: () => void
   leave: () => void
 }
 
@@ -102,7 +106,7 @@ let stopWatching: (() => void) | null = null
 /** Tests connect rooms in memory. */
 export const setTransport = (t: Transport) => { transport = t }
 
-const EMPTY = { role: null, busy: false, code: null, phase: 'lobby' as RoomPhase, seats: [], mySeatId: null, reconnecting: false }
+const EMPTY = { role: null, busy: false, code: null, phase: 'lobby' as RoomPhase, seats: [], mySeatId: null, reconnecting: false, tookOver: false }
 
 export const useRoomStore = create<RoomState>((set, get) => {
   const end = (error: string | null = null) => {
@@ -123,20 +127,88 @@ export const useRoomStore = create<RoomState>((set, get) => {
     return phase === 'playing' && !!game && seats[game.currentPlayerIndex]?.id === mySeatId
   }
 
-  const openAsHost = async (code: string, from: Profile | RoomRecord) => {
+  /** `wanted` is asked once the room is open, in case this player left in the meantime. */
+  const openAsHost = async (code: string, from: Profile | RoomRecord, wanted = () => true) => {
     const room: RoomHost = new RoomHost(code, gamePort, () => {
       if (host !== room) return
       set({ phase: room.phase, seats: room.seats })
       write(localStorage, ROOM_KEY, room.record())
     }, from)
-    await room.open(transport)
+    await room.open(transport, () => { if (host === room) stepDown(room) })
+    if (!wanted()) return room.disband()
+    if ('code' in from && from.game) {
+      initDice(randomSeed())
+      useGameStore.setState({ game: from.game })
+    }
+    guest?.stop()
+    guest = null
     host = room
+    forget(sessionStorage, JOINED_KEY)
+    setAddress(null)
     setActionGate((name) => !name.startsWith('debug') && myTurn())
     stopWatching = useGameStore.subscribe((s) => s.game, () => {
       room.shareGame()
       write(localStorage, ROOM_KEY, room.record())
     })
-    set({ role: 'host', busy: false, code, phase: room.phase, seats: room.seats, mySeatId: 's0' })
+    set({ role: 'host', busy: false, reconnecting: false, code, phase: room.phase, seats: room.seats, mySeatId: room.seats.find((s) => s.isHost)!.id })
+    write(localStorage, ROOM_KEY, room.record())
+  }
+
+  const makeGuest = (code: string, profile: Profile, seat: string | null = null) => {
+    const me: RoomGuest = new RoomGuest(code, transport, myToken(), profile, {
+      onRoom: (room) => {
+        if (guest !== me) return
+        write(sessionStorage, JOINED_KEY, code)
+        setAddress(code)
+        if (room.phase === 'lobby' || !room.you) useGameStore.getState().resetGame()
+        set({ role: 'guest', busy: false, code, phase: room.phase, seats: room.seats, mySeatId: room.you })
+      },
+      onGame: (game) => { if (guest === me) useGameStore.setState({ game }) },
+      onReconnecting: (reconnecting) => { if (guest === me) set({ reconnecting }) },
+      onRefused: (reason) => { if (guest === me) end(ERRORS[reason]) },
+      onHostGone: () => takeOver(me, code),
+    }, seat)
+    guest = me
+    setActionGate((name, args) => {
+      // Never runs here: the host does it and sends back the new table.
+      if (!name.startsWith('debug') && myTurn() && !get().reconnecting) me.act(name as TurnAction, args)
+      return false
+    })
+    return me
+  }
+
+  /** False when the room can't be opened: the host is back, someone else was first, or we're offline. */
+  const takeOver = async (me: RoomGuest, code: string): Promise<boolean> => {
+    const { seats, mySeatId, phase } = get()
+    const { game } = useGameStore.getState()
+    if (guest !== me || !mySeatId || (phase === 'playing' && !game)) return false
+    try {
+      await openAsHost(code, {
+        code,
+        phase,
+        // In a game every seat stays, because seat i plays player i. In the waiting room people just sit down again.
+        seats: seats.filter((s) => phase === 'playing' || s.id === mySeatId).map((s) => ({ ...s, isHost: s.id === mySeatId })),
+        tokens: {},
+        game: game && adoptGame(game, randomSeed()),
+        savedAt: Date.now(),
+      }, () => guest === me)
+    } catch {
+      return false
+    }
+    if (host) set({ tookOver: true })
+    return true
+  }
+
+  /** Someone took over while this device was out of touch: go back to the table as a player. */
+  const stepDown = (room: RoomHost) => {
+    const mine = room.seats.find((s) => s.isHost)!
+    stopWatching?.()
+    stopWatching = null
+    host = null
+    room.disband()
+    forget(localStorage, ROOM_KEY)
+    set({ role: 'guest', tookOver: false })
+    makeGuest(room.code, mine, mine.id).rejoin()
   }
 
   return {
@@ -160,12 +232,19 @@ export const useRoomStore = create<RoomState>((set, get) => {
       if (!room || get().busy || get().role) return
       set({ busy: true, error: null })
       try {
-        initDice(randomSeed())
-        useGameStore.setState({ game: room.game as GameState })
         await openAsHost(room.code, room)
       } catch (e) {
-        useGameStore.getState().resetGame()
-        set({ busy: false, error: ERRORS[e as ConnectError] ?? ERRORS.offline })
+        if (e !== 'taken') return set({ busy: false, error: ERRORS[e as ConnectError] ?? ERRORS.offline })
+        // Another player is hosting it by now, so take our seat at their table.
+        const mine = room.seats.find((s) => s.isHost)!
+        const me = makeGuest(room.code, mine, mine.id)
+        try {
+          await me.join()
+          forget(localStorage, ROOM_KEY)
+        } catch {
+          me.stop()
+          end(ERRORS.taken)
+        }
       }
     },
 
@@ -174,30 +253,21 @@ export const useRoomStore = create<RoomState>((set, get) => {
       write(localStorage, ME_KEY, profile)
       useGameStore.getState().resetGame()
       set({ busy: true, error: null })
-      const me: RoomGuest = new RoomGuest(code, transport, myToken(), profile, {
-        onRoom: (room) => {
-          if (guest !== me) return
-          write(sessionStorage, JOINED_KEY, code)
-          setAddress(code)
-          if (room.phase === 'lobby') useGameStore.getState().resetGame()
-          set({ role: 'guest', busy: false, code, phase: room.phase, seats: room.seats, mySeatId: room.you })
-        },
-        onGame: (game) => { if (guest === me) useGameStore.setState({ game }) },
-        onReconnecting: (reconnecting) => { if (guest === me) set({ reconnecting }) },
-        onRefused: (reason) => { if (guest === me) end(ERRORS[reason]) },
-      })
-      guest = me
-      setActionGate((name, args) => {
-        // Never runs here: the host does it and sends back the new table.
-        if (!name.startsWith('debug') && myTurn() && !get().reconnecting) me.act(name as TurnAction, args)
-        return false
-      })
+      const me = makeGuest(code, profile)
       try {
         await me.join()
       } catch (e) {
         me.leave()
         end(ERRORS[e as ConnectError] ?? ERRORS.offline)
       }
+    },
+
+    dismissTookOver: () => set({ tookOver: false }),
+
+    handOver: () => {
+      if (!host?.handOver()) return get().leave()
+      forget(localStorage, ROOM_KEY)
+      end()
     },
 
     claimSeat: (seatId) => guest?.claim(seatId),

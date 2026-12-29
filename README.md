@@ -64,6 +64,7 @@ src/
 ├── board/           # PixiJS board: renderer, pawns, tile icons, React↔Pixi bridge
 ├── components/      # React UI (cards, financial sheet, players, progress, layout, ui)
 ├── screens/         # MainMenu → Lobby → Game → Results
+├── online/          # Rooms: host, guests, messages and the browser-to-browser connection
 ├── hooks/ · utils/ · animations/
 └── __tests__/       # Vitest suites (domain + store)
 ```
@@ -97,6 +98,16 @@ buyout sets your *CASHFLOW Day* income to 100× passive income.
 - **Business Investments** — buy to grow your day income.
 - **Dreams** — buy your chosen Dream to win.
 - **Tax Audit / Lawsuit** — lose half your cash; **Divorce** — lose all of it.
+
+### Playing with friends
+
+- **On one screen:** *New game*, then *Add a player* (up to four).
+- **Each on their own device:** *Play online with friends*, create a room and send the link.
+  The browsers connect directly (WebRTC). PeerJS's free public server only introduces them.
+  The host's page runs the game, so it has to stay open; if it reloads, *Reopen your online
+  room* brings everyone back. The code is in `src/online/`.
+
+At a shared table a bankrupt player drops out and the others play on. The last one left wins.
 
 ### How to win
 

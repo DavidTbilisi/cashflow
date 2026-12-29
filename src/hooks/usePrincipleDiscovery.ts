@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useGameStore } from '../store/gameStore'
+import { useTurn } from '../online/useTurn'
 import { useDiscoveryStore } from '../store/discoveryStore'
 import { derivePlayerPrinciples } from '../domain/services/principleDiscovery'
 
@@ -16,20 +17,23 @@ export function usePrincipleDiscovery() {
   const game = useGameStore((s) => s.game)
   const discover = useDiscoveryStore((s) => s.discover)
 
+  // In an online room you discover what you meet yourself, not what your friends do.
+  const { online, me, canAct } = useTurn()
+
   // A card carrying a principle appeared on screen.
   const activePrincipleId = game?.activeCard?.principleId
   useEffect(() => {
-    if (activePrincipleId) discover([activePrincipleId])
-  }, [activePrincipleId, discover])
+    if (activePrincipleId && canAct) discover([activePrincipleId])
+  }, [activePrincipleId, canAct, discover])
 
   // State-derived principles — re-derive after every game change.
   const firstRunForGame = useRef<string | null>(null)
   useEffect(() => {
     if (!game) return
-    const ids = game.players.flatMap(derivePlayerPrinciples)
+    const ids = (online ? [game.players[me]] : game.players).flatMap(derivePlayerPrinciples)
     if (!ids.length) return
     const silent = firstRunForGame.current !== game.id
     firstRunForGame.current = game.id
     discover(ids, silent)
-  }, [game, discover])
+  }, [game, online, me, discover])
 }

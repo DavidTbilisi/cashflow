@@ -1,46 +1,41 @@
-import { useState, type ReactNode } from 'react'
-import { STARTING_PROFILES, type StartingProfile } from '../domain/data/startingProfiles'
+import { useState } from 'react'
+import { STARTING_PROFILES } from '../domain/data/startingProfiles'
 import { DREAMS } from '../domain/data/fastTrack'
 import { useGameStore } from '../store/gameStore'
-import { computeSummary } from '../domain/services/financialCalc'
-import { formatCurrency } from '../utils/currency'
+import { randomSeed } from '../utils/randomSeed'
+import { SEAT_COLORS } from '../online/host'
 import { PlayerAvatar } from '../components/players/PlayerAvatar'
+import { JobSummary, ProfileFields, type ProfileValue } from '../components/players/ProfileFields'
 
-const COLORS = ['#CED9FB', '#F5CA7B', '#F2B8A2', '#C9B8E8']
-
-interface PlayerSetup {
-  name: string
-  color: string
-  profile: StartingProfile
-  dreamId: string
-}
+type PlayerSetup = ProfileValue & { color: string }
 
 interface Props {
   onStart: () => void
   onBack: () => void
 }
 
+/** Setting up a game where everyone shares this device. */
 export function LobbyScreen({ onStart, onBack }: Props) {
   const initGame = useGameStore((s) => s.initGame)
   const [players, setPlayers] = useState<PlayerSetup[]>([
-    { name: 'Player 1', color: COLORS[0], profile: STARTING_PROFILES[0], dreamId: DREAMS[0].id },
+    { name: 'Player 1', color: SEAT_COLORS[0], job: 0, dreamId: DREAMS[0].id },
   ])
 
   const addPlayer = () => {
     if (players.length >= 4) return
     setPlayers((p) => [
       ...p,
-      { name: `Player ${p.length + 1}`, color: COLORS.find((c) => !p.some((pl) => pl.color === c)) ?? COLORS[0], profile: STARTING_PROFILES[0], dreamId: DREAMS[p.length % DREAMS.length].id },
+      { name: `Player ${p.length + 1}`, color: SEAT_COLORS.find((c) => !p.some((pl) => pl.color === c)) ?? SEAT_COLORS[0], job: 0, dreamId: DREAMS[p.length % DREAMS.length].id },
     ])
   }
 
   const removePlayer = (i: number) => setPlayers((p) => p.filter((_, j) => j !== i))
 
-  const updatePlayer = (i: number, patch: Partial<PlayerSetup>) =>
+  const updatePlayer = (i: number, patch: ProfileValue) =>
     setPlayers((p) => p.map((pl, j) => (j === i ? { ...pl, ...patch } : pl)))
 
   const handleStart = () => {
-    initGame(players)
+    initGame(players.map((p) => ({ ...p, profile: STARTING_PROFILES[p.job] })), randomSeed())
     onStart()
   }
 
@@ -52,42 +47,18 @@ export function LobbyScreen({ onStart, onBack }: Props) {
         <p className="mt-1 text-[16px] text-fog">Up to four players share this screen. Pick a job and a Dream for each.</p>
 
         <ul className="mt-7 flex flex-col gap-3">
-          {players.map((p, i) => {
-            const start = computeSummary(p.profile.finances)
-            return (
-              <li key={i} className="panel p-4 lg:p-5">
-                <div className="grid items-end gap-3 md:grid-cols-[auto_1.2fr_1fr_1.2fr_auto]">
-                  <span className="hidden pb-1 md:block"><PlayerAvatar player={p} size={36} /></span>
-                  <Field label="Name">
-                    <input value={p.name} onChange={(e) => updatePlayer(i, { name: e.target.value })} className={FIELD} placeholder="Player name" />
-                  </Field>
-                  <Field label="Job">
-                    <select
-                      value={STARTING_PROFILES.indexOf(p.profile)}
-                      onChange={(e) => updatePlayer(i, { profile: STARTING_PROFILES[+e.target.value] })}
-                      className={FIELD}
-                    >
-                      {STARTING_PROFILES.map((pr, j) => <option key={j} value={j}>{pr.label}</option>)}
-                    </select>
-                  </Field>
-                  <Field label="Dream on the Fast Track">
-                    <select value={p.dreamId} onChange={(e) => updatePlayer(i, { dreamId: e.target.value })} className={FIELD}>
-                      {DREAMS.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-                    </select>
-                  </Field>
-                  {players.length > 1 && (
-                    <button onClick={() => removePlayer(i)} aria-label={`Remove ${p.name}`} className="btn btn-outline !px-3">Remove</button>
-                  )}
-                </div>
-                <p className="mt-3 text-[14px] leading-relaxed text-fog">
-                  {p.profile.description}{' '}
-                  <span className="whitespace-nowrap text-snow">
-                    Earns {formatCurrency(start.totalMonthlyIncome)}, spends {formatCurrency(start.totalMonthlyExpenses)} a month.
-                  </span>
-                </p>
-              </li>
-            )
-          })}
+          {players.map((p, i) => (
+            <li key={i} className="panel p-4 lg:p-5">
+              <div className="grid items-end gap-3 md:grid-cols-[auto_1.2fr_1fr_1.2fr_auto]">
+                <span className="hidden pb-1 md:block"><PlayerAvatar player={p} size={36} /></span>
+                <ProfileFields value={p} onChange={(next) => updatePlayer(i, next)} />
+                {players.length > 1 && (
+                  <button onClick={() => removePlayer(i)} aria-label={`Remove ${p.name}`} className="btn btn-outline !px-3">Remove</button>
+                )}
+              </div>
+              <JobSummary job={p.job} />
+            </li>
+          ))}
         </ul>
 
         <div className="mt-5 flex flex-wrap gap-3">
@@ -96,16 +67,5 @@ export function LobbyScreen({ onStart, onBack }: Props) {
         </div>
       </div>
     </div>
-  )
-}
-
-const FIELD = 'field h-[44px] w-full px-3 text-[15px]'
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block min-w-0">
-      <span className="mb-1 block text-[13px] text-fog">{label}</span>
-      {children}
-    </label>
   )
 }

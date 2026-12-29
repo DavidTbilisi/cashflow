@@ -97,7 +97,7 @@ export function NeighborhoodBoard() {
               index={i}
               active={i === here}
               travelled={travelled.has(i)}
-              pawns={game.players.filter((p) => p.boardTrack === player.boardTrack && p.boardPosition === i)}
+              pawns={game.players.filter((p) => !p.out && p.boardTrack === player.boardTrack && p.boardPosition === i)}
               currentId={player.id}
               style={{ '--wc': w.col, '--wr': w.row, '--nc': n.col, '--nr': n.row } as CSSProperties}
             />

@@ -8,6 +8,9 @@ import { NECSTModal } from '../components/cards/NECSTModal'
 import { DealChooser, CharityModal, MarketModal, PurchaseModal } from '../components/cards/PromptModals'
 import { NeighborhoodBoard } from '../components/board/NeighborhoodBoard'
 import { TurnLog } from '../components/board/TurnLog'
+import { RoomBar } from '../components/online/RoomBar'
+import { WatchingCard } from '../components/online/WatchingCard'
+import { useTurn } from '../online/useTurn'
 import { useGameStore } from '../store/gameStore'
 import { useUIStore } from '../store/uiStore'
 import { useGameSounds } from '../hooks/useGameSounds'
@@ -25,8 +28,16 @@ function useDecision(): ReactNode {
   const activeCard = useGameStore((s) => s.game?.activeCard)
   const pendingPurchase = useGameStore((s) => s.game?.pendingPurchase)
   const necstOpen = useUIStore((s) => s.modalOpen === 'necst')
+  const closeModal = useUIStore((s) => s.closeModal)
+  const { canAct } = useTurn()
 
-  if (necstOpen) return <NECSTModal />
+  // The test belongs to one card. If that card goes (the host skipped the turn), so does the test.
+  useEffect(() => {
+    if (!activeCard) closeModal()
+  }, [activeCard, closeModal])
+
+  if (!canAct) return null
+  if (necstOpen && activeCard) return <NECSTModal />
   if (phase === 'choose_deal') return <DealChooser />
   if (phase === 'charity_prompt') return <CharityModal />
   if (phase === 'market_prompt') return <MarketModal />
@@ -40,6 +51,7 @@ export function GameScreen() {
   const codexFocus = useUIStore((s) => s.codexFocus)
   const setGameView = useUIStore((s) => s.setGameView)
   const decision = useDecision()
+  const { canAct } = useTurn()
 
   // Every game opens on the board, whatever page the last one ended on.
   useEffect(() => setGameView('table'), [setGameView])
@@ -53,6 +65,7 @@ export function GameScreen() {
     <ShortcutsContext.Provider value={shortcuts}>
       <div className="flex h-dvh flex-col overflow-hidden bg-ink">
         <TopBar />
+        <RoomBar />
 
         {/* Keyed by page so each one opens at its top. */}
         <main key={view === 'sheet' ? 'sheet' : 'table'} className={`min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] ${view === 'sheet' ? 'bg-[#F8F4E9]' : ''}`}>
@@ -69,7 +82,7 @@ export function GameScreen() {
                 {decision ?? (
                   <>
                     <div className="order-first lg:order-none"><PositionCard /></div>
-                    <TurnCard />
+                    {canAct ? <TurnCard /> : <WatchingCard />}
                     <OpponentsStrip />
                   </>
                 )}

@@ -21,7 +21,8 @@ function useOpenTab() {
   }
 }
 
-export function TopBar() {
+/** `onMenu` leaves the game for the main menu. Left out, there is no button. */
+export function TopBar({ onMenu }: { onMenu?: () => void }) {
   const game = useGameStore((s) => s.game)
   const view = useUIStore((s) => s.gameView)
   const found = useDiscoveryStore((s) => discoveredCount(s.discovered))
@@ -36,9 +37,9 @@ export function TopBar() {
     <header
       className="flex h-16 flex-shrink-0 items-center justify-between gap-4 border-b border-rim bg-card px-4 lg:h-[76px] lg:px-[22px]"
     >
-      <span className="display text-[34px] lg:text-[42px]">Freedom Street</span>
+      <span className="display whitespace-nowrap text-[30px] lg:text-[42px]">Freedom Street</span>
 
-      <nav aria-label="Game pages" className="hidden h-full items-stretch gap-8 md:flex">
+      <nav aria-label="Game pages" className="hidden h-full items-stretch gap-5 whitespace-nowrap md:flex lg:gap-8">
         {TABS.map((t) => {
           const active = view === t.view
           return (
@@ -67,11 +68,12 @@ export function TopBar() {
           Turn {turn} / {game.players.length} {game.players.length === 1 ? 'player' : 'players'}
           <span className="block normal-case">Year {clock.year} · Q{clock.quarter} · Month {clock.monthOfYear}</span>
         </span>
-        <span className="pill xl:hidden">Turn {turn}</span>
+        <span className="pill hidden whitespace-nowrap lg:inline-flex xl:hidden">Turn {turn}</span>
         <span className="flex items-center gap-2.5">
           <PlayerAvatar player={current} size={36} active />
           <span className="hidden max-w-[120px] truncate text-[15px] font-semibold lg:block">{current.name}</span>
         </span>
+        {onMenu && <button onClick={onMenu} className="btn btn-outline btn-sm whitespace-nowrap">Main menu</button>}
       </div>
     </header>
   )

@@ -26,6 +26,7 @@ import { TIME_BASE, TIME_CAPACITY, DOODAD_NEGOTIATE_COST } from '../domain/servi
 import { SOCIAL_BASE, SOCIAL_CAP, CHARITY_SOCIAL_GAIN, NECST_DISCOUNT_COST, DREAM_NEUTRALIZE_COST, clampSocial } from '../domain/services/socialService'
 import { formatCurrency } from '../utils/currency'
 import { saveGame } from '../utils/persistence'
+import { useTutorialStore } from './tutorialStore'
 
 // Forces the result of the next ROLL_DICE (consumed once). Set by the tutorial
 // to script deterministic landings, or by dev shortcuts.
@@ -65,9 +66,9 @@ function gated(store: GameStore): GameStore {
   return wrapped as unknown as GameStore
 }
 
-/** Online rooms keep their own copy, so they never replace the game saved on this device. */
+/** Online rooms and the tutorial never replace the game saved on this device. */
 function autosave(game: GameState) {
-  if (!_gate) saveGame(game)
+  if (!_gate && !useTutorialStore.getState().active) saveGame(game)
 }
 
 interface GameStore {
@@ -100,6 +101,8 @@ interface GameStore {
   /** Take a player out of the game; the others play on. */
   removePlayer: (playerId: string) => void
   resetGame: () => void
+  /** Save the game as it stands, even mid-turn, and close it. */
+  leaveGame: () => void
   /** Force the result of the next dice roll (consumed once). Used by the tutorial. */
   forceNextDice: (values: number[]) => void
   // Dev-only debug actions (no-op in production builds):
@@ -891,7 +894,15 @@ export const useGameStore = create<GameStore>()(
       set({ game: wasTheirTurn && dropped.status === 'in_progress' ? nextTurn(dropped) : fresh(dropped) })
     },
 
-    resetGame: () => set({ game: null }),
+    resetGame: () => {
+      _forcedDice = null // dice the tutorial queued must not reach the next game
+      set({ game: null })
+    },
+    leaveGame: () => {
+      const { game } = get()
+      if (game) autosave(game)
+      get().resetGame()
+    },
 
     forceNextDice: (values) => {
       _forcedDice = values

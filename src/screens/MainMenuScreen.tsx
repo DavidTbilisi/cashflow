@@ -15,7 +15,7 @@ export function MainMenuScreen({ onNewGame, onContinue, onTutorial, onHowToPlay,
   return (
     <div className="grid min-h-dvh bg-ink lg:grid-cols-[minmax(420px,5fr)_7fr]">
       <main className="order-last flex flex-col justify-center px-6 py-10 lg:order-none lg:px-16">
-        <h1 className="display text-[72px] lg:text-[112px]">Cashflow</h1>
+        <h1 className="display text-[72px] lg:text-[112px]">Freedom Street</h1>
         <p className="mt-3 max-w-[400px] text-[18px] leading-relaxed text-mist">
           Buy assets, cover your expenses with passive income and leave the Rat Race.
         </p>

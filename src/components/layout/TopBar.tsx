@@ -36,7 +36,7 @@ export function TopBar() {
     <header
       className="flex h-16 flex-shrink-0 items-center justify-between gap-4 border-b border-rim bg-card px-4 lg:h-[76px] lg:px-[22px]"
     >
-      <span className="display text-[34px] lg:text-[42px]">Cashflow</span>
+      <span className="display text-[34px] lg:text-[42px]">Freedom Street</span>
 
       <nav aria-label="Game pages" className="hidden h-full items-stretch gap-8 md:flex">
         {TABS.map((t) => {

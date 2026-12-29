@@ -32,7 +32,7 @@ export interface TutorialStep {
 export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: 'welcome',
-    title: 'Welcome to CashFlow',
+    title: 'Welcome to Freedom Street',
     body: 'This is the Rat Race — the cycle of earning a salary and spending it. Your goal is to build enough passive income to break free. Let\'s walk through one turn together.',
     cta: 'Start',
   },

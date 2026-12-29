@@ -24,6 +24,11 @@ principle is reachable in play is enforced by a test (`principleCoverage.test.ts
 `derivePlayerPrinciples` (`src/domain/services/principleDiscovery.ts`) handles the
 state-derived ones; card `principleId`s handle the rest.
 
+The Codex also has 48 **practice decisions** (`src/domain/data/practiceCases.ts` +
+`src/screens/PracticeScreen.tsx`): a short situation, two choices and what each one leads to.
+They use their own numbers and never change your game, but the choice that shows a principle
+at work discovers it too.
+
 ## Tech stack
 
 | Concern        | Choice                                  |

@@ -8,6 +8,7 @@ import { HowToPlayScreen } from './screens/HowToPlayScreen'
 import { CodexScreen } from './screens/CodexScreen'
 import { useGameStore } from './store/gameStore'
 import { useTutorialStore } from './store/tutorialStore'
+import { useUIStore } from './store/uiStore'
 import { STARTING_PROFILES } from './domain/data/startingProfiles'
 import { DREAMS } from './domain/data/fastTrack'
 import { loadGame } from './utils/persistence'
@@ -54,6 +55,13 @@ export default function App() {
     }
   }
 
+  const handleLeaveGame = () => {
+    useGameStore.getState().leaveGame()
+    useTutorialStore.getState().skip()
+    useUIStore.getState().closeModal()
+    setScreen('menu')
+  }
+
   const handleNewGame = () => {
     useTutorialStore.getState().skip()
     setScreen('lobby')
@@ -94,7 +102,8 @@ export default function App() {
       {screen === 'online' && (
         <OnlineScreen invited={invited} onBack={() => { setInvited(null); history.replaceState(null, '', location.pathname); setScreen('menu') }} />
       )}
-      {screen === 'game' && <GameScreen />}
+      {/* Online, the room bar has its own way out. */}
+      {screen === 'game' && <GameScreen onMenu={room ? undefined : handleLeaveGame} />}
       {screen === 'results' && (
         <ResultsScreen onPlayAgain={() => setScreen('menu')} />
       )}

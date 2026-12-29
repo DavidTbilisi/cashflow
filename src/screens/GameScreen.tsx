@@ -46,7 +46,7 @@ function useDecision(): ReactNode {
   return null
 }
 
-export function GameScreen() {
+export function GameScreen({ onMenu }: { onMenu?: () => void }) {
   const view = useUIStore((s) => s.gameView)
   const codexFocus = useUIStore((s) => s.codexFocus)
   const setGameView = useUIStore((s) => s.setGameView)
@@ -64,7 +64,7 @@ export function GameScreen() {
   return (
     <ShortcutsContext.Provider value={shortcuts}>
       <div className="flex h-dvh flex-col overflow-hidden bg-ink">
-        <TopBar />
+        <TopBar onMenu={onMenu} />
         <RoomBar />
 
         {/* Keyed by page so each one opens at its top. */}

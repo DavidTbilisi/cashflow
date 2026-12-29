@@ -43,7 +43,10 @@ export type ShortcutActions = Pick<
   | 'acceptCharity' | 'declineCharity' | 'passMarket' | 'buyPending'
   | 'skipPending' | 'resolveCard' | 'borrowAndBuy' | 'negotiateDoodad'
   | 'debugSetDice' | 'debugGiveMoney' | 'debugForceTrack'
->
+> & {
+  /** Show the NECST test for the active card. */
+  openNecst: () => void
+}
 
 // A shortcut bound to plain key(s) with no Ctrl/Meta/Alt modifier.
 const plain = (...keys: string[]) => (e: KeyboardEvent) =>
@@ -116,10 +119,14 @@ export function buildActiveShortcuts(
     list.push({
       id: 'primary',
       badge: '↵',
-      description: unaffordable ? 'Borrow & buy' : isWant ? 'Spend it' : canDecline ? 'Accept' : 'Continue',
+      description: unaffordable ? 'Borrow & buy' : activeCard.requiresNECST ? 'Evaluate this venture' : isWant ? 'Spend it' : canDecline ? 'Accept' : 'Continue',
       group: 'Card',
       match: plain('Enter', ' '),
-      run: () => (unaffordable ? a.borrowAndBuy(activeCard) : a.resolveCard(activeCard, true)),
+      run: () => {
+        if (unaffordable) a.borrowAndBuy(activeCard)
+        else if (activeCard.requiresNECST) a.openNecst()
+        else a.resolveCard(activeCard, true)
+      },
     })
     if (canDecline) {
       list.push({ id: 'dismiss', badge: 'Esc', description: isWant ? 'Skip · save it' : 'Pass', group: 'Card', match: plain('Escape'), run: () => a.resolveCard(activeCard, false) })

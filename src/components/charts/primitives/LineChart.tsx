@@ -62,7 +62,7 @@ export function LineChart({ series, baselineZero, height = 80 }: Props) {
             key={si}
             points={pts}
             fill="none"
-            stroke={si === 0 ? 'var(--color-seafoam)' : '#A76148'}
+            stroke={si === 0 ? 'var(--color-seafoam)' : 'var(--color-clay)'}
             strokeWidth={2} vectorEffect="non-scaling-stroke"
             strokeDasharray={s.dashed ? '3 3' : undefined}
           />

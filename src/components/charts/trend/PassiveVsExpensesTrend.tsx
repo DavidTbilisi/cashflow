@@ -37,7 +37,7 @@ export function PassiveVsExpensesTrend({ history }: Props) {
             }}
           >
             <span style={{ color: 'var(--color-seafoam)' }}>─ passive</span>
-            <span style={{ color: '#A76148' }}>┄ expenses</span>
+            <span style={{ color: 'var(--color-clay)' }}>┄ expenses</span>
           </div>
         </>
       )}

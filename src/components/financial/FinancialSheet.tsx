@@ -31,7 +31,7 @@ export function FinancialSheet() {
         {player.name}{player.profession && ` · ${player.profession}`}
       </p>
 
-      <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-4 rounded-[8px] bg-forest px-6 py-5 text-card sm:grid-cols-3">
+      <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-4 rounded-[8px] bg-forest px-6 py-5 text-on-forest sm:grid-cols-3">
         <Balance label="Cash on hand" value={formatCurrency(player.finances.cashBalance)} />
         <Balance label="Net cash flow / mo" value={signed(s.monthlyCashFlow)} />
         <Balance label="Passive income / mo" value={formatCurrency(s.totalPassiveIncome)} />
@@ -65,7 +65,7 @@ export function FinancialSheet() {
 function Balance({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[13px] text-[#CFE0CF]">{label}</dt>
+      <dt className="text-[13px] text-on-forest-dim">{label}</dt>
       <dd className="money mt-0.5 text-[28px] leading-tight">{value}</dd>
     </div>
   )
@@ -73,7 +73,7 @@ function Balance({ label, value }: { label: string; value: string }) {
 
 function SheetCard({ title, info, children }: { title: string; info?: ConceptInfo; children: ReactNode }) {
   return (
-    <section className="rounded-[8px] border border-[#CAD4BE] bg-card p-5 lg:p-6">
+    <section className="rounded-[8px] border border-line bg-card p-5 lg:p-6">
       <h2 className="mb-4 text-[18px] font-semibold">
         {info ? <InfoLabel info={info}>{title}</InfoLabel> : title}
       </h2>
@@ -114,7 +114,7 @@ function MonthlyCashFlow({ player }: { player: PlayerState }) {
     <SheetCard title="Monthly cash flow" info={TERM_INFO.cashFlow}>
       <div className="space-y-3.5">
         <FlowBar label={<InfoLabel info={TERM_INFO.income}>Incoming</InfoLabel>} value={s.totalMonthlyIncome} max={max} color="var(--color-seafoam)" />
-        <FlowBar label={<InfoLabel info={TERM_INFO.expenses}>Expenses</InfoLabel>} value={s.totalMonthlyExpenses} max={max} color="#A76148" />
+        <FlowBar label={<InfoLabel info={TERM_INFO.expenses}>Expenses</InfoLabel>} value={s.totalMonthlyExpenses} max={max} color="var(--color-clay)" />
       </div>
 
       <div className="mt-5 grid gap-x-8 gap-y-5 md:grid-cols-2">
@@ -170,7 +170,7 @@ function Assets({ player }: { player: PlayerState }) {
       {assets.length === 0 ? (
         <p className="text-[14px] leading-relaxed text-fog">You don’t own any assets yet. Land on an Opportunity to find a deal.</p>
       ) : (
-        <ul className="divide-y divide-[#CAD4BE]">
+        <ul className="divide-y divide-line">
           {assets.map((a) => {
             const owed = liabilities.find((l) => l.assetId === a.id)?.totalOwed ?? 0
             const net = a.monthlyPassiveIncome - a.monthlyExpense

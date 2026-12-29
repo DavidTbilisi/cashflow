@@ -15,6 +15,7 @@ import { loadGame } from './utils/persistence'
 import { randomSeed } from './utils/randomSeed'
 import { initDice } from './domain/services/diceService'
 import { readCode } from './online/protocol'
+import { UpdateNotice } from './components/ui/UpdateNotice'
 import { savedRoom, useRoomStore } from './online/roomStore'
 
 type Screen = 'menu' | 'lobby' | 'online' | 'game' | 'results' | 'howto' | 'codex'
@@ -83,6 +84,7 @@ export default function App() {
 
   return (
     <div>
+      {screen !== 'game' && screen !== 'results' && !room && <UpdateNotice />}
       {screen === 'menu' && (
         <MainMenuScreen
           onNewGame={handleNewGame}

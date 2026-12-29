@@ -14,7 +14,7 @@ export function PlayerAvatar({ player, size = 28, active = false }: Props) {
   return (
     <span
       title={player.name}
-      className="inline-flex flex-shrink-0 items-center justify-center rounded-full font-semibold leading-none text-snow"
+      className="inline-flex flex-shrink-0 items-center justify-center rounded-full font-semibold leading-none text-on-lime"
       style={{
         width: size,
         height: size,

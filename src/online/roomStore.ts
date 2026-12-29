@@ -6,6 +6,7 @@ import { runUngated, setActionGate, useGameStore, type TurnAction } from '../sto
 import { randomSeed } from '../utils/randomSeed'
 import { RoomGuest } from './guest'
 import { RoomHost, type GamePort, type RoomRecord } from './host'
+import { checkForUpdate } from '../pwa'
 import { adoptGame, cleanProfile, makeCode, type Profile, type RefusedReason, type RoomPhase, type Seat } from './protocol'
 import { peerTransport, type ConnectError, type Transport } from './transport'
 
@@ -49,7 +50,7 @@ const ERRORS: Record<ConnectError | RefusedReason, string> = {
   taken: 'That room is still closing. Try again in a minute.',
   offline: 'Couldn’t connect. Check your internet connection. Some office and school networks block direct connections; mobile data usually works.',
   full: 'That room already has four players.',
-  version: 'The host is on a different version of the game. Both of you, refresh the page and try again.',
+  version: 'The host is on a different version of the game. Both of you, refresh the page, choose “Update now” if it appears, and try again.',
   removed: 'The host removed you from the room.',
   closed: 'The host closed the room.',
 }
@@ -165,7 +166,11 @@ export const useRoomStore = create<RoomState>((set, get) => {
       },
       onGame: (game) => { if (guest === me) useGameStore.setState({ game }) },
       onReconnecting: (reconnecting) => { if (guest === me) set({ reconnecting }) },
-      onRefused: (reason) => { if (guest === me) end(ERRORS[reason]) },
+      onRefused: (reason) => {
+        if (guest !== me) return
+        if (reason === 'version') checkForUpdate()
+        end(ERRORS[reason])
+      },
       onHostGone: () => takeOver(me, code),
     }, seat)
     guest = me

@@ -46,8 +46,8 @@ export const QUADRANT_LABELS: Record<ESBIQuadrant, string> = {
 
 // ESBI as a wealth progression: grey-green (employee) → slate → forest → gold (investor).
 export const QUADRANT_COLORS: Record<ESBIQuadrant, string> = {
-  E: '#5A6B60',
-  S: '#394E67',
-  B: '#235C45',
-  I: '#7A5425',
+  E: 'var(--color-fog)',
+  S: 'var(--color-azure)',
+  B: 'var(--color-seafoam)',
+  I: 'var(--color-gold)',
 }

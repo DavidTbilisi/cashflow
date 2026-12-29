@@ -60,14 +60,14 @@ export function PracticeScreen({ initialCaseId, onBack, onReadPrinciple }: Props
           <h2 className="display text-[27px] lg:text-[38px]">Cases by topic</h2>
           <span className="font-data text-[11px] font-medium text-seafoam">{PRACTICE_CASES.length} decisions</span>
         </div>
-        <div className="mt-2 overflow-hidden rounded-[7px] border border-[#CCD6C3] bg-card">
+        <div className="mt-2 overflow-hidden rounded-[7px] border border-line bg-card">
           {TOPICS.map(({ category, principles }) => (
             <section key={category} aria-label={CATEGORY_LABELS[category]}>
               <h3 className="flex h-[38px] items-center gap-[7px] bg-paper px-3.5 font-data text-[11px] font-medium text-seafoam">
                 <span aria-hidden className="h-1.5 w-1.5 rounded-[2px]" style={{ background: CATEGORY_ACCENT[category] }} />
                 {CATEGORY_LABELS[category]}
               </h3>
-              <ul className="divide-y divide-[#CCD6C3] px-4">
+              <ul className="divide-y divide-line px-4">
                 {principles.map((p) => (
                   <li key={p.id}>
                     <button onClick={() => openCase(p.id)} className="group flex min-h-[50px] w-full items-center gap-3 py-2 text-left">
@@ -100,14 +100,14 @@ export function PracticeScreen({ initialCaseId, onBack, onReadPrinciple }: Props
       <Page scroller={scroller} backLabel="Back" onBack={fromList ? openList : onBack}>
         <p className="mt-7 font-data text-[11px] font-medium text-seafoam">{CATEGORY_LABELS[principle.category]}</p>
         <h1 ref={heading} tabIndex={-1} className="display mt-2.5 text-[42px] outline-none lg:text-[66px]">{principle.name}</h1>
-        <div className="mt-6 rounded-[8px] bg-[#E1EBD6] p-[17px] lg:pb-7">
+        <div className="mt-6 rounded-[8px] bg-mint p-[17px] lg:pb-7">
           <h2 className="label-mono">Situation</h2>
           <p className="mt-2.5 text-[15px] leading-normal lg:text-[19px]">{practiceCase.situation}</p>
         </div>
         <h2 className="display mt-6 text-[31px] lg:text-[40px]">What do you do?</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2 lg:gap-[22px]">
           {practiceCase.options.map((o, i) => (
-            <section key={o.label} aria-label={o.label} className="flex flex-col rounded-[7px] border border-[#CCD6C3] bg-card p-4">
+            <section key={o.label} aria-label={o.label} className="flex flex-col rounded-[7px] border border-line bg-card p-4">
               <h3 className="display text-[24px] lg:text-[32px]">{o.label}</h3>
               <p className="mb-5 mt-3 flex-1 text-[14px] leading-normal text-fog lg:text-[16px]">{o.detail}</p>
               <button onClick={() => choose(i as 0 | 1)} aria-label={`Choose this option: ${o.label}`} className="btn btn-dark w-full rounded-[5px] text-[13px] md:w-[205px]">
@@ -127,10 +127,10 @@ export function PracticeScreen({ initialCaseId, onBack, onReadPrinciple }: Props
         {step.justDiscovered ? `Principle discovered: ${discoveredCount(discovered)} / ${PRINCIPLES.length}` : 'Decision result'}
       </p>
       <h1 ref={heading} tabIndex={-1} className="display mt-2.5 text-[42px] outline-none lg:text-[66px]">{principle.name}</h1>
-      <div className="mt-6 rounded-[8px] bg-[#E1EBD6] p-[18px] lg:pb-8">
+      <div className="mt-6 rounded-[8px] bg-mint p-[18px] lg:pb-8">
         <p className="label-mono">You chose</p>
         <h2 className="display mt-2.5 text-[24px] lg:text-[34px]">{chosen.label}</h2>
-        <p className="mt-5 border-t border-[#B4C6AA] pt-5 text-[15px] leading-normal lg:text-[20px]">{chosen.outcome}</p>
+        <p className="mt-5 border-t border-mint-line pt-5 text-[15px] leading-normal lg:text-[20px]">{chosen.outcome}</p>
       </div>
       <p className="mt-5 text-[15px] leading-relaxed text-mist lg:text-[17px]">
         {discovered[principle.id] ? principle.oneLiner : 'The other choice shows this principle at work.'}
@@ -152,9 +152,9 @@ function Page({ scroller, backLabel, onBack, children }: {
   children: ReactNode
 }) {
   return (
-    <div ref={scroller} className="h-screen overflow-y-auto bg-[#F8F4E9]">
+    <div ref={scroller} className="h-screen overflow-y-auto bg-page">
       <div className="mx-auto max-w-[1276px] px-4 pb-14 lg:px-6">
-        <header className="flex h-[71px] items-center justify-between gap-2 border-b border-[#CCD6C3]">
+        <header className="flex h-[71px] items-center justify-between gap-2 border-b border-line">
           <span className="display text-[22px] min-[360px]:whitespace-nowrap min-[360px]:text-[26px] sm:text-[34px] lg:text-[39px]">Freedom Street</span>
           <button onClick={onBack} className="btn btn-outline btn-sm whitespace-nowrap">{backLabel}</button>
         </header>

@@ -118,9 +118,9 @@ function WaitingRoom() {
       )}
       {reconnecting && <p role="status" className="mt-2 text-[15px] font-medium text-flame">Lost the host. If they don’t come back, another player takes over.</p>}
 
-      <section className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-[10px] bg-forest px-5 py-4 text-card" aria-label="Invite friends">
+      <section className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-[10px] bg-forest px-5 py-4 text-on-forest" aria-label="Invite friends">
         <div>
-          <p className="text-[13px] text-[#CFE0CF]">Room code</p>
+          <p className="text-[13px] text-on-forest-dim">Room code</p>
           <p className="money text-[34px] leading-tight tracking-[.12em]">{code}</p>
         </div>
         <InviteButton link={inviteLink(code!)} />

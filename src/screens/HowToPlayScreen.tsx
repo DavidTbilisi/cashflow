@@ -85,7 +85,7 @@ export function HowToPlayScreen({ onBack, onStartTutorial }: Props) {
                 Reach the Fast Track, then buy your chosen Dream or grow your Cashflow Day income by $50,000.
               </p>
             </div>
-            <div className="rounded-[10px] bg-[#F3DED0] p-4">
+            <div className="rounded-[10px] bg-blush p-4">
               <p className="mb-1 text-[15px] font-semibold text-flame">You lose</p>
               <p className="text-[14px] leading-relaxed text-mist">
                 Go bankrupt: out of cash, with expenses you can’t pay and no assets left to sell.

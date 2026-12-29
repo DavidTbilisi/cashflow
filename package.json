@@ -15,6 +15,9 @@
   "license": "ISC",
   "packageManager": "pnpm@10.32.1",
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "@fontsource/instrument-serif": "^6.0.0",
     "framer-motion": "^12.40.0",
     "peerjs": "1.5.5",
     "react": "^19.2.7",
@@ -31,6 +34,7 @@
     "tailwindcss": "^4.3.0",
     "typescript": "^6.0.3",
     "vite": "^8.0.16",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^4.1.8"
   }
 }

@@ -26,10 +26,10 @@ const button = (label: RegExp) => [...container.querySelectorAll('button')].find
 const pressEnter = () =>
   act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
 
-/** Put `card` in front of a player who can afford it. */
-const deal = (card: Card) => act(() => {
+/** Put `card` in front of a player with `cash`, by default enough for any venture. */
+const deal = (card: Card, cash = 200_000) => act(() => {
   const g = game()
-  const player = { ...g.players[0], finances: { ...g.players[0].finances, cashBalance: 200_000 } }
+  const player = { ...g.players[0], finances: { ...g.players[0].finances, cashBalance: cash } }
   useGameStore.setState({ game: { ...g, players: [player], currentTurnPhase: 'action', activeCard: card } })
 })
 const answer = (count: number) => {
@@ -86,6 +86,56 @@ describe('Ventures that need the NECST test', () => {
         expect(finances().assets).toEqual(before.assets)
         expect(monthlyIncome(finances())).toBe(monthlyIncome(before))
       })
+    })
+  }
+})
+
+describe('Ventures the player has to borrow for', () => {
+  const purchases = ventures.filter((c) => c.effects.some((e) => e.type === 'acquire_asset'))
+  const loan = () => finances().liabilities.find((l) => l.id === 'bank_loan')?.totalOwed ?? 0
+
+  it('covers the plain purchases', () => {
+    expect(purchases.map((c) => c.title)).toEqual(['Small Business Purchase', 'Sandwich Franchise'])
+  })
+
+  for (const card of purchases) {
+    for (const [how, open] of [
+      ['Enter', pressEnter],
+      ['the button', () => act(() => button(/Evaluate this venture/).click())],
+    ] as const) {
+      it(`${card.title}: ${how} opens the test before any loan, and passing borrows and buys`, () => {
+        const owned = finances().assets.length
+        deal(card, 500)
+        expect(button(/^Borrow/)).toBeUndefined()
+        open()
+        expect(useUIStore.getState().modalOpen).toBe('necst')
+        expect(loan()).toBe(0)
+        expect(container.textContent).toContain('If it passes, you borrow')
+
+        answer(3)
+        expect(finances().assets).toHaveLength(owned + 1)
+        expect(loan()).toBeGreaterThan(0)
+        expect(finances().cashBalance).toBeGreaterThanOrEqual(0)
+        expect(finances().cashBalance).toBeLessThan(1000)
+        expect(game().turnLog.some((l) => l.text.includes(`and bought ${card.title}`))).toBe(true)
+      })
+    }
+
+    it(`${card.title}: failing borrows and buys nothing`, () => {
+      const owned = finances().assets.length
+      deal(card, 500)
+      pressEnter()
+      answer(2)
+      expect(finances().assets).toHaveLength(owned)
+      expect(loan()).toBe(0)
+      expect(finances().cashBalance).toBe(500)
+    })
+
+    it(`${card.title}: the store refuses to borrow and buy untested`, () => {
+      deal(card, 500)
+      act(() => useGameStore.getState().borrowAndBuy(card))
+      expect(loan()).toBe(0)
+      expect(game().activeCard?.id).toBe(card.id)
     })
   }
 })

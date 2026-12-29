@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import type { Card } from '../../domain/entities/types'
 import { useGameStore } from '../../store/gameStore'
 import { useUIStore } from '../../store/uiStore'
-import { applyCardEffect, computeSummary, takeBankLoan } from '../../domain/services/financialCalc'
+import { applyCardEffect, computeSummary, dealFinancing, takeBankLoan } from '../../domain/services/financialCalc'
 import { DOODAD_NEGOTIATE_COST } from '../../domain/services/timeService'
 import { formatCurrency } from '../../utils/currency'
 import { KbdHint } from '../ui/KbdHint'
@@ -35,8 +35,6 @@ export function CardModal({ card }: Props) {
   const negotiateDoodad = useGameStore((s) => s.negotiateDoodad)
   const player = useGameStore((s) => s.game ? s.game.players[s.game.currentPlayerIndex] : null)
   const doodadNegotiated = useGameStore((s) => s.game?.doodadNegotiated ?? false)
-  const finances = player?.finances ?? null
-  const cash = finances?.cashBalance ?? 0
   const openModal = useUIStore((s) => s.openModal)
   const openCodex = useUIStore((s) => s.openCodex)
   const principle = card.principleId ? principleById(card.principleId) : undefined
@@ -49,14 +47,10 @@ export function CardModal({ card }: Props) {
   const isNeed = isDoodad && card.lifestyleCategory === 'need'
   const canNegotiate = isWant && !doodadNegotiated && (player?.freeTimeUnits ?? 0) >= DOODAD_NEGOTIATE_COST
 
-  // Deals show a down payment; you can't accept what you can't afford.
+  // Deals show a down payment; what you can't cover in cash the bank lends.
   const dealEffect = card.effects.find((e) => e.type === 'acquire_asset')
-  const downPayment = dealEffect && dealEffect.type === 'acquire_asset'
-    ? dealEffect.asset.purchasePrice - dealEffect.asset.liabilityAmount
-    : 0
-  const unaffordable = downPayment > 0 && cash < downPayment
-
-  const borrowAmount = unaffordable ? Math.ceil((downPayment - cash) / 1000) * 1000 : 0
+  const { downPayment, borrowAmount } = player ? dealFinancing(player, card) : { downPayment: 0, borrowAmount: 0 }
+  const unaffordable = borrowAmount > 0
   const loanPayment = Math.round(borrowAmount * 0.1)
 
   // Preview a purchase by running the real effects on a copy of the player, so the
@@ -69,8 +63,8 @@ export function CardModal({ card }: Props) {
   const goesNegative = !!after && computeSummary(after.finances).monthlyCashFlow < 0
 
   const handleAccept = () => {
-    if (unaffordable) return
     if (card.requiresNECST) { openModal('necst'); return }
+    if (unaffordable) return
     resolveCard(card, true)
   }
   const handleBorrowAndBuy = () => borrowAndBuy(card)
@@ -146,7 +140,7 @@ export function CardModal({ card }: Props) {
       )}
 
       <Actions>
-        {unaffordable ? (
+        {unaffordable && !card.requiresNECST ? (
           <button onClick={handleBorrowAndBuy} className="btn btn-primary w-full">
             Borrow {formatCurrency(borrowAmount)} and buy{primaryBadge && <KbdHint k={primaryBadge} />}
           </button>

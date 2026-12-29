@@ -12,6 +12,7 @@ import {
   computeSummary,
   buyoutIncome,
   takeBankLoan,
+  dealFinancing,
   payOffLiability,
   sellAsset,
   scaleDoodadToPlayer,
@@ -52,7 +53,8 @@ interface GameStore {
   takeLoan: (amount: number) => void
   payOffDebt: (liabilityId: string, units?: number) => void
   moveToFastTrack: () => void
-  /** Borrow the shortfall and purchase a deal card atomically — logged as one event. */
+  /** Borrow the shortfall and purchase a deal card atomically — logged as one event.
+   *  Cards that need the NECST test are refused: they borrow in resolveNECST, on a pass. */
   borrowAndBuy: (card: Card) => void
   resetGame: () => void
   /** Force the result of the next dice roll (consumed once). Used by the tutorial. */
@@ -61,6 +63,19 @@ interface GameStore {
   debugSetDice: (values: number[]) => void
   debugGiveMoney: (amount: number) => void
   debugForceTrack: (track: 'rat_race' | 'fast_track') => void
+}
+
+function borrowBuyEntry(game: GameState, player: PlayerState, card: Card, downPayment: number, borrowAmount: number): TurnLogEntry {
+  return {
+    id: `log_${game.turn}_borrow_buy`,
+    turn: game.turn,
+    round: game.round,
+    playerId: player.id,
+    playerName: player.name,
+    kind: 'purchase',
+    cashDelta: -downPayment,
+    text: `T${game.turn} ${player.name} borrowed ${formatCurrency(borrowAmount)} and bought ${card.title}`,
+  }
 }
 
 function makePlayer(
@@ -564,6 +579,11 @@ export const useGameStore = create<GameStore>()(
       // it requires genuinely clearing all five commandments.
       const perfect = card.productocracy === true && isProductocracy(answers)
 
+      // Short on cash: the bank lends the rest, but only once the venture has passed.
+      const { downPayment, borrowAmount } = dealFinancing(player, card)
+      const borrows = passed && borrowAmount > 0
+      if (borrows) player = takeBankLoan(player, borrowAmount)
+
       for (const effect of card.effects) {
         if (effect.type === 'necst_gate') {
           const branch = passed
@@ -577,7 +597,9 @@ export const useGameStore = create<GameStore>()(
           player = applyCardEffect(player, effect, game.turn)
         }
       }
-      set({ game: fresh({ ...endCheck(setPlayer({ ...game, discardPiles: discardedPiles }, idx, player)), activeNECSTAnswers: answers }) })
+      let state = setPlayer({ ...game, discardPiles: discardedPiles }, idx, player)
+      if (borrows) state = appendLog(state, borrowBuyEntry(game, player, card, downPayment, borrowAmount))
+      set({ game: fresh({ ...endCheck(state), activeNECSTAnswers: answers }) })
     },
 
     chooseDeal: (size) => {
@@ -723,15 +745,11 @@ export const useGameStore = create<GameStore>()(
 
     borrowAndBuy: (card) => {
       const { game } = get()
-      if (!game || !game.activeCard) return
+      if (!game || !game.activeCard || card.requiresNECST) return
       const idx = game.currentPlayerIndex
       const player = game.players[idx]
-      const dealEffect = card.effects.find((e) => e.type === 'acquire_asset')
-      if (!dealEffect || dealEffect.type !== 'acquire_asset') return
-      const downPayment = dealEffect.asset.purchasePrice - dealEffect.asset.liabilityAmount
-      const shortfall = downPayment - player.finances.cashBalance
-      if (shortfall <= 0) return
-      const borrowAmount = Math.ceil(shortfall / 1000) * 1000
+      const { downPayment, borrowAmount } = dealFinancing(player, card)
+      if (borrowAmount === 0) return
 
       let state = { ...game }
       if (card.type !== 'event') {
@@ -745,16 +763,7 @@ export const useGameStore = create<GameStore>()(
         updated = applyCardEffect(updated, effect, state.turn)
       }
       state = setPlayer(state, idx, updated)
-      state = appendLog(state, {
-        id: `log_${game.turn}_borrow_buy`,
-        turn: game.turn,
-        round: game.round,
-        playerId: player.id,
-        playerName: player.name,
-        kind: 'purchase',
-        cashDelta: -(downPayment),
-        text: `T${game.turn} ${player.name} borrowed ${formatCurrency(borrowAmount)} and bought ${card.title}`,
-      })
+      state = appendLog(state, borrowBuyEntry(game, player, card, downPayment, borrowAmount))
       set({ game: fresh(endCheck(state)) })
     },
 

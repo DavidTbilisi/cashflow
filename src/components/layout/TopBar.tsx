@@ -1,111 +1,110 @@
+import type { MouseEvent } from 'react'
 import { useGameStore } from '../../store/gameStore'
-import { useUIStore } from '../../store/uiStore'
+import { useUIStore, type GameView } from '../../store/uiStore'
 import { useDiscoveryStore, discoveredCount } from '../../store/discoveryStore'
 import { PRINCIPLES } from '../../domain/data/principles'
-import { computeSummary } from '../../domain/services/financialCalc'
 import { gameTime } from '../../domain/rules/profitFirst'
-import { ESBIIndicator } from '../progress/ESBIIndicator'
-import { formatShort } from '../../utils/currency'
-import { InfoLabel, TERM_INFO } from '../ui/conceptInfo'
+import { PlayerAvatar } from '../players/PlayerAvatar'
 
+const TABS: { view: GameView; label: string; short: string; icon: string }[] = [
+  { view: 'table', label: 'Table', short: 'Table', icon: 'M4 4h16v16H4zM9 9h6v6H9z' },
+  { view: 'sheet', label: 'Financial sheet', short: 'Finances', icon: 'M5 20V10M12 20V4M19 20v-7' },
+  { view: 'codex', label: 'Wealth Codex', short: 'Codex', icon: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11' },
+]
+
+/** Opens a page. A mouse click also drops focus, so Enter goes back to playing the turn. */
+function useOpenTab() {
+  const setGameView = useUIStore((s) => s.setGameView)
+  return (view: GameView) => (e: MouseEvent<HTMLButtonElement>) => {
+    if (e.detail > 0) e.currentTarget.blur()
+    setGameView(view)
+  }
+}
 
 export function TopBar() {
   const game = useGameStore((s) => s.game)
-  const setCodex = useUIStore((s) => s.setCodex)
-  const discovered = useDiscoveryStore((s) => s.discovered)
-  const found = discoveredCount(discovered)
+  const view = useUIStore((s) => s.gameView)
+  const found = useDiscoveryStore((s) => discoveredCount(s.discovered))
+  const openTab = useOpenTab()
   if (!game) return null
 
   const current = game.players[game.currentPlayerIndex]
-  const summary = computeSummary(current.finances)
   const clock = gameTime(game.round)
+  const turn = String(game.turn).padStart(2, '0')
+
   return (
-    <div
-      className="h-12 flex items-center px-4 gap-4 flex-shrink-0"
-      style={{
-        background: 'linear-gradient(180deg, var(--color-card), var(--color-paper))',
-        borderBottom: '1px solid var(--color-iris)',
-        boxShadow: '0 1px 14px rgba(176,107,255,0.30)',
-      }}
+    <header
+      className="flex h-16 flex-shrink-0 items-center justify-between gap-4 border-b border-rim bg-card px-4 lg:h-[76px] lg:px-[22px]"
     >
-      <span
-        className="flex items-center gap-1.5 text-[11px] tracking-wide tabular-nums"
-        style={{ color: 'var(--color-fog)', fontFamily: 'var(--font-data)' }}
-        title={`Round ${game.round} · Turn ${game.turn}`}
-      >
-        <span aria-hidden style={{ opacity: 0.7 }}>🗓</span>
-        <span>
-          Year <span style={{ color: 'var(--color-snow)', fontWeight: 600 }}>{clock.year}</span>
-          {' · '}Q<span style={{ color: 'var(--color-snow)', fontWeight: 600 }}>{clock.quarter}</span>
-          {' · '}Month <span style={{ color: 'var(--color-snow)', fontWeight: 600 }}>{clock.monthOfYear}</span>
-        </span>
-      </span>
+      <span className="display text-[34px] lg:text-[42px]">Cashflow</span>
 
-      <div className="w-px h-4" style={{ background: 'var(--color-rim)' }} />
-
-      <div className="flex gap-1.5">
-        {game.players.map((p, i) => {
-          const isActive = i === game.currentPlayerIndex
+      <nav aria-label="Game pages" className="hidden h-full items-stretch gap-8 md:flex">
+        {TABS.map((t) => {
+          const active = view === t.view
           return (
-            <div
-              key={p.id}
-              className="arcade-clip-sm flex items-center gap-1.5 px-2.5 py-1 text-xs transition-all"
-              style={{
-                background: isActive ? 'rgba(46,242,166,0.10)' : 'transparent',
-                border: `1px solid ${isActive ? 'var(--color-seafoam)' : 'var(--color-rim)'}`,
-                boxShadow: isActive ? '0 0 14px rgba(46,242,166,0.35)' : 'none',
-                opacity: isActive ? 1 : 0.4,
-              }}
+            <button
+              key={t.view}
+              onClick={openTab(t.view)}
+              aria-current={active ? 'page' : undefined}
+              className={`flex items-center gap-2 border-b-[3px] pt-[3px] text-[15px] transition-colors hover:text-snow ${
+                active ? 'border-pine font-semibold text-snow' : 'border-transparent font-medium text-fog'
+              }`}
             >
-              <span
-                className="text-[9px] font-bold"
-                style={{ color: 'var(--color-mist)', fontFamily: 'var(--font-data)' }}
-              >P{i + 1}</span>
-              <span style={{ color: 'var(--color-snow)', fontFamily: 'var(--font-ui)' }} className="font-medium">
-                {p.name}
-              </span>
-              <ESBIIndicator quadrant={p.quadrant} />
-            </div>
+              {t.label}
+              {t.view === 'codex' && (
+                <span className="pill" title="Principles discovered in play">{found} / {PRINCIPLES.length}</span>
+              )}
+            </button>
           )
         })}
-      </div>
+      </nav>
 
-      <div className="ml-auto flex items-center gap-4">
-        <button
-          onClick={() => setCodex(true)}
-          className="arcade-clip-sm flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider transition-all"
-          title="Open the Wealth Codex — every principle behind the game"
-          style={{
-            background: 'transparent',
-            border: '1px solid var(--color-rim)',
-            color: 'var(--color-gold)',
-            fontFamily: 'var(--font-ui)',
-            cursor: 'pointer',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--color-gold)'; e.currentTarget.style.background = 'rgba(255,201,60,0.08)' }}
-          onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--color-rim)'; e.currentTarget.style.background = 'transparent' }}
+      <div className="flex items-center gap-3 lg:gap-5">
+        <span
+          className="label-mono hidden text-right !text-fog xl:block"
+          title={`Round ${game.round}. Each round is one month.`}
         >
-          <span aria-hidden>📖</span> Codex
-          <span style={{ color: 'var(--color-fog)', fontFamily: 'var(--font-data)', fontWeight: 600 }}>
-            {found}/{PRINCIPLES.length}
-          </span>
-        </button>
-
-        <span className="text-[11px]" style={{ color: 'var(--color-mist)' }}>
-          <InfoLabel info={TERM_INFO.netWorth}>Net Worth</InfoLabel>{' '}
-          <span
-            style={{
-              color: 'var(--color-azure)',
-              fontFamily: 'var(--font-data)',
-              fontWeight: 600,
-              textShadow: '0 0 10px rgba(45,226,255,0.55)',
-            }}
-          >
-            {formatShort(summary.netWorth)}
-          </span>
+          Turn {turn} / {game.players.length} {game.players.length === 1 ? 'player' : 'players'}
+          <span className="block normal-case">Year {clock.year} · Q{clock.quarter} · Month {clock.monthOfYear}</span>
         </span>
-
+        <span className="pill xl:hidden">Turn {turn}</span>
+        <span className="flex items-center gap-2.5">
+          <PlayerAvatar player={current} size={36} active />
+          <span className="hidden max-w-[120px] truncate text-[15px] font-semibold lg:block">{current.name}</span>
+        </span>
       </div>
-    </div>
+    </header>
+  )
+}
+
+/** Phone navigation: the same pages as the header tabs, along the bottom edge. */
+export function MobileTabBar() {
+  const view = useUIStore((s) => s.gameView)
+  const openTab = useOpenTab()
+  return (
+    <nav
+      aria-label="Game pages"
+      className="flex flex-shrink-0 border-t border-rim bg-card md:hidden"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+    >
+      {TABS.map((t) => {
+        const active = view === t.view
+        return (
+          <button
+            key={t.view}
+            onClick={openTab(t.view)}
+            aria-current={active ? 'page' : undefined}
+            className={`flex min-h-[58px] flex-1 flex-col items-center justify-center gap-1 text-[12px] ${
+              active ? 'font-semibold text-pine' : 'font-medium text-fog'
+            }`}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+              <path d={t.icon} />
+            </svg>
+            {t.short}
+          </button>
+        )
+      })}
+    </nav>
   )
 }

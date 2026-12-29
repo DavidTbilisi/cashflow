@@ -196,11 +196,9 @@ export function InfoContent({ info }: { info: ConceptInfo }) {
       <p
         style={{
           margin: 0,
-          color: 'var(--color-gold)',
-          fontWeight: 700,
-          fontSize: '11px',
-          letterSpacing: '0.04em',
-          textTransform: 'uppercase',
+          color: 'var(--color-seafoam)',
+          fontWeight: 600,
+          fontSize: '14px',
         }}
       >
         {info.title}
@@ -214,8 +212,7 @@ export function InfoContent({ info }: { info: ConceptInfo }) {
             borderTop: '1px solid var(--color-rim)',
             color: 'var(--color-fog)',
             fontFamily: 'var(--font-data)',
-            fontSize: '10px',
-            letterSpacing: '0.02em',
+            fontSize: '12px',
           }}
         >
           {info.hint}
@@ -229,7 +226,7 @@ const helpStyle: CSSProperties = {
   cursor: 'help',
   textDecorationLine: 'underline',
   textDecorationStyle: 'dotted',
-  textDecorationColor: 'rgba(128,144,168,0.5)',
+  textDecorationColor: 'var(--color-wire)',
   textUnderlineOffset: '3px',
 }
 

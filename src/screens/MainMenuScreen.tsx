@@ -1,3 +1,4 @@
+import neighborhood from '../assets/neighborhood.webp'
 import { loadGame } from '../utils/persistence'
 
 interface Props {
@@ -12,155 +13,31 @@ export function MainMenuScreen({ onNewGame, onContinue, onTutorial, onHowToPlay,
   const hasSave = !!loadGame()
 
   return (
-    <div
-      className="min-h-screen flex flex-col items-center justify-center"
-      style={{
-        background: 'var(--color-ink)',
-        backgroundImage: [
-          'radial-gradient(ellipse 70% 55% at 50% 50%, rgba(200,150,60,0.07) 0%, transparent 70%)',
-          'linear-gradient(rgba(200,150,60,0.022) 1px, transparent 1px)',
-          'linear-gradient(90deg, rgba(200,150,60,0.022) 1px, transparent 1px)',
-        ].join(','),
-        backgroundSize: 'auto, 60px 60px, 60px 60px',
-      }}
-    >
-      <div className="flex flex-col items-center gap-8 px-8">
-
-        <div className="flex items-center gap-3">
-          <div className="h-px w-10" style={{ background: 'rgba(200,150,60,0.35)' }} />
-          <span
-            className="text-[10px] font-medium tracking-[0.32em] uppercase"
-            style={{ color: 'rgba(200,150,60,0.6)', fontFamily: 'var(--font-ui)' }}
-          >
-            Financial Intelligence Game
-          </span>
-          <div className="h-px w-10" style={{ background: 'rgba(200,150,60,0.35)' }} />
-        </div>
-
-        <div className="text-center">
-          <h1
-            className="leading-none font-light tracking-tight"
-            style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(72px, 10vw, 108px)' }}
-          >
-            <span style={{ color: 'var(--color-gold)' }}>Cash</span>
-            <span style={{ color: 'var(--color-snow)' }}>Flow</span>
-          </h1>
-          <p
-            className="text-lg italic tracking-wide mt-2"
-            style={{ fontFamily: 'var(--font-display)', color: 'var(--color-mist)' }}
-          >
-            Escape the Rat Race. Build lasting wealth.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 w-48">
-          <div className="h-px flex-1" style={{ background: 'var(--color-rim)' }} />
-          <div className="w-1 h-1 rounded-full" style={{ background: 'rgba(200,150,60,0.45)' }} />
-          <div className="h-px flex-1" style={{ background: 'var(--color-rim)' }} />
-        </div>
-
-        <div className="flex flex-col gap-2.5 w-52">
-          <button
-            onClick={onNewGame}
-            className="w-full py-3.5 font-semibold text-xs tracking-[0.15em] uppercase transition-opacity hover:opacity-90 active:scale-[0.98]"
-            style={{
-              background: 'var(--color-gold)',
-              color: 'var(--color-ink)',
-              fontFamily: 'var(--font-ui)',
-              borderRadius: '3px',
-            }}
-          >
-            New Game
-          </button>
-          <button
-            onClick={onTutorial}
-            className="w-full py-3 font-medium text-xs tracking-[0.1em] uppercase transition-all"
-            style={{
-              border: '1px solid rgba(200,150,60,0.45)',
-              color: 'var(--color-gold)',
-              fontFamily: 'var(--font-ui)',
-              borderRadius: '3px',
-              background: 'rgba(200,150,60,0.06)',
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(200,150,60,0.14)' }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(200,150,60,0.06)' }}
-          >
-            Tutorial
-          </button>
-          <button
-            onClick={onHowToPlay}
-            className="w-full py-3 font-medium text-xs tracking-[0.1em] transition-all"
-            style={{
-              border: '1px solid var(--color-rim)',
-              color: 'var(--color-mist)',
-              fontFamily: 'var(--font-ui)',
-              borderRadius: '3px',
-              background: 'transparent',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = 'var(--color-wire)'
-              e.currentTarget.style.color = 'var(--color-snow)'
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = 'var(--color-rim)'
-              e.currentTarget.style.color = 'var(--color-mist)'
-            }}
-          >
-            How to Play
-          </button>
-          <button
-            onClick={onCodex}
-            className="w-full py-3 font-medium text-xs tracking-[0.1em] transition-all"
-            style={{
-              border: '1px solid var(--color-rim)',
-              color: 'var(--color-mist)',
-              fontFamily: 'var(--font-ui)',
-              borderRadius: '3px',
-              background: 'transparent',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = 'var(--color-wire)'
-              e.currentTarget.style.color = 'var(--color-snow)'
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = 'var(--color-rim)'
-              e.currentTarget.style.color = 'var(--color-mist)'
-            }}
-          >
-            Wealth Codex
-          </button>
-          {hasSave && (
-            <button
-              onClick={onContinue}
-              className="w-full py-3 font-medium text-xs tracking-[0.1em] transition-all"
-              style={{
-                border: '1px solid var(--color-rim)',
-                color: 'var(--color-mist)',
-                fontFamily: 'var(--font-ui)',
-                borderRadius: '3px',
-                background: 'transparent',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = 'var(--color-wire)'
-                e.currentTarget.style.color = 'var(--color-snow)'
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = 'var(--color-rim)'
-                e.currentTarget.style.color = 'var(--color-mist)'
-              }}
-            >
-              Continue
-            </button>
-          )}
-        </div>
-
-        <p
-          className="text-[11px] text-center max-w-xs leading-loose tracking-wide"
-          style={{ color: 'var(--color-fog)' }}
-        >
-          Build passive income · Complete Six Anchors · Achieve financial freedom
+    <div className="grid min-h-dvh bg-ink lg:grid-cols-[minmax(420px,5fr)_7fr]">
+      <main className="order-last flex flex-col justify-center px-6 py-10 lg:order-none lg:px-16">
+        <h1 className="display text-[72px] lg:text-[112px]">Cashflow</h1>
+        <p className="mt-3 max-w-[400px] text-[18px] leading-relaxed text-mist">
+          Buy assets, cover your expenses with passive income and leave the Rat Race.
         </p>
 
+        <div className="mt-9 flex max-w-[340px] flex-col gap-2.5">
+          {hasSave && <button onClick={onContinue} className="btn btn-primary w-full">Continue your game</button>}
+          <button onClick={onNewGame} className={`btn w-full ${hasSave ? 'btn-outline' : 'btn-primary'}`}>New game</button>
+          <button onClick={onTutorial} className="btn btn-outline w-full">Play the tutorial</button>
+        </div>
+
+        <div className="mt-6 flex gap-6 text-[15px] font-semibold text-seafoam">
+          <button onClick={onHowToPlay} className="min-h-[44px] underline decoration-wire underline-offset-4 hover:decoration-seafoam">How to play</button>
+          <button onClick={onCodex} className="min-h-[44px] underline decoration-wire underline-offset-4 hover:decoration-seafoam">Wealth Codex</button>
+        </div>
+      </main>
+
+      <div className="relative min-h-[240px] overflow-hidden lg:m-5 lg:rounded-[19px]">
+        <img
+          src={neighborhood}
+          alt="Illustrated neighborhood with a corner shop, market stalls, a workshop and houses"
+          className="absolute inset-0 h-full w-full object-cover object-[45%_50%]"
+        />
       </div>
     </div>
   )

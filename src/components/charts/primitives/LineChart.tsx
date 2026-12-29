@@ -21,7 +21,7 @@ export function LineChart({ series, baselineZero, height = 80 }: Props) {
           justifyContent: 'center',
           color: 'var(--color-fog)',
           fontFamily: 'var(--font-data)',
-          fontSize: '10px',
+          fontSize: '12px',
         }}
       >
         no data
@@ -62,8 +62,8 @@ export function LineChart({ series, baselineZero, height = 80 }: Props) {
             key={si}
             points={pts}
             fill="none"
-            stroke={si === 0 ? 'var(--color-snow)' : 'var(--color-mist)'}
-            strokeWidth={1}
+            stroke={si === 0 ? 'var(--color-seafoam)' : '#A76148'}
+            strokeWidth={2} vectorEffect="non-scaling-stroke"
             strokeDasharray={s.dashed ? '3 3' : undefined}
           />
         )

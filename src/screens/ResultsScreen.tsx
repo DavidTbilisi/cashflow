@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
 import { useGameStore } from '../store/gameStore'
 import { computeSummary } from '../domain/services/financialCalc'
-import { CurrencyDisplay } from '../components/ui/CurrencyDisplay'
+import { PlayerAvatar } from '../components/players/PlayerAvatar'
+import { formatCurrency } from '../utils/currency'
+import { valueColor } from '../utils/colors'
 import { AnchorProgressBar } from '../components/progress/AnchorProgressBar'
 import { ESBIIndicator } from '../components/progress/ESBIIndicator'
 import { NetWorthTrend } from '../components/charts/trend/NetWorthTrend'
@@ -23,122 +24,55 @@ export function ResultsScreen({ onPlayAgain }: Props) {
     onPlayAgain()
   }
 
+  // Winner first.
+  const ranked = [...game.players].sort((a, b) => Number(b.id === game.winnerId) - Number(a.id === game.winnerId))
+
   return (
-    <div
-      className="min-h-screen flex flex-col items-center justify-center gap-8 p-8"
-      style={{ background: 'var(--color-ink)' }}
-    >
-      <div className="text-center">
-        <h1
-          className="text-5xl font-light mb-2"
-          style={{
-            fontFamily: 'var(--font-display)',
-            color: 'var(--color-snow)',
-          }}
-        >
-          {isWin ? 'Financial Freedom' : 'Game Over'}
-        </h1>
-        <p className="text-sm" style={{ color: 'var(--color-mist)' }}>
-          {isWin
-            ? `${winner?.name ?? 'A player'} escaped the Rat Race!`
-            : game.failureReason}
+    <div className="min-h-dvh bg-ink">
+      <div className="mx-auto max-w-[900px] px-4 py-10 lg:py-16">
+        <h1 className="display text-[52px] lg:text-[76px]">{isWin ? 'Financial freedom' : 'Game over'}</h1>
+        <p className="mt-2 text-[17px] text-mist">
+          {isWin ? `${winner?.name ?? 'A player'} won the game.` : game.failureReason}
         </p>
+
+        <div className="mt-8 flex flex-col gap-5">
+          {ranked.map((player) => {
+            const summary = computeSummary(player.finances)
+            const isWinner = player.id === game.winnerId
+            return (
+              <section key={player.id} className="panel p-5 lg:p-6" aria-label={player.name}>
+                <div className="flex items-center gap-3">
+                  <PlayerAvatar player={player} size={36} active={isWinner} />
+                  <h2 className="text-[20px] font-semibold">{player.name}</h2>
+                  <ESBIIndicator quadrant={player.quadrant} />
+                  {isWinner && <span className="pill ml-auto">Winner</span>}
+                </div>
+                <dl className="my-5 grid gap-4 border-y border-rim py-4 sm:grid-cols-3">
+                  <Stat label="Net worth" amount={summary.netWorth} />
+                  <Stat label="Passive income / mo" amount={summary.totalPassiveIncome} />
+                  <Stat label="Cash flow / mo" amount={summary.monthlyCashFlow} />
+                </dl>
+                <AnchorProgressBar player={player} />
+                <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                  <NetWorthTrend history={game.history[player.id] ?? []} />
+                  <PassiveVsExpensesTrend history={game.history[player.id] ?? []} />
+                </div>
+              </section>
+            )
+          })}
+        </div>
+
+        <button onClick={handlePlayAgain} className="btn btn-primary mt-7 min-w-[200px]">Play again</button>
       </div>
-
-      <div className="w-full max-w-lg space-y-3">
-        {game.players.map((player) => {
-          const summary = computeSummary(player.finances)
-          const isWinner = player.id === game.winnerId
-          return (
-            <div
-              key={player.id}
-              className="p-4"
-              style={{
-                background: 'var(--color-card)',
-                border: `1px solid ${isWinner ? 'var(--color-mist)' : 'var(--color-rim)'}`,
-                borderRadius: '3px',
-              }}
-            >
-              <div className="flex items-center gap-2 mb-3">
-                <span
-                  className="text-[9px] font-bold px-1"
-                  style={{ color: 'var(--color-mist)', border: '1px solid var(--color-wire)', fontFamily: 'var(--font-data)' }}
-                >
-                  P{game.players.indexOf(player) + 1}
-                </span>
-                <span
-                  className="font-semibold text-sm"
-                  style={{ color: 'var(--color-snow)', fontFamily: 'var(--font-ui)' }}
-                >
-                  {player.name}
-                </span>
-                <ESBIIndicator quadrant={player.quadrant} />
-                {isWinner && (
-                  <span
-                    className="ml-auto text-[11px] font-bold tracking-widest uppercase px-2 py-0.5"
-                    style={{
-                      color: 'var(--color-snow)',
-                      background: 'var(--color-wire)',
-                      border: '1px solid var(--color-mist)',
-                      borderRadius: '2px',
-                    }}
-                  >
-                    Winner
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 mb-3">
-                <StatBox label="Net Worth" value={<CurrencyDisplay amount={summary.netWorth} className="text-xs" />} />
-                <StatBox label="Passive /mo" value={<CurrencyDisplay amount={summary.totalPassiveIncome} className="text-xs" />} />
-                <StatBox label="Monthly CF" value={<CurrencyDisplay amount={summary.monthlyCashFlow} className="text-xs" />} />
-              </div>
-
-              <AnchorProgressBar player={player} />
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <NetWorthTrend history={game.history[player.id] ?? []} />
-                <PassiveVsExpensesTrend history={game.history[player.id] ?? []} />
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      <button
-        onClick={handlePlayAgain}
-        className="px-12 py-4 font-semibold text-xs tracking-[0.15em] uppercase transition-opacity hover:opacity-90 active:scale-[0.98]"
-        style={{
-          background: 'var(--color-wire)',
-          color: 'var(--color-snow)',
-          border: '1px solid var(--color-mist)',
-          fontFamily: 'var(--font-ui)',
-          borderRadius: '3px',
-          cursor: 'pointer',
-        }}
-      >
-        Play Again
-      </button>
     </div>
   )
 }
 
-function StatBox({ label, value }: { label: string; value: ReactNode }) {
+function Stat({ label, amount }: { label: string; amount: number }) {
   return (
-    <div
-      className="p-2"
-      style={{
-        background: 'var(--color-paper)',
-        border: '1px solid var(--color-rim)',
-        borderRadius: '3px',
-      }}
-    >
-      <p
-        className="text-[10px] uppercase tracking-wider mb-0.5"
-        style={{ color: 'var(--color-fog)' }}
-      >
-        {label}
-      </p>
-      <div>{value}</div>
+    <div>
+      <dt className="text-[13px] text-fog">{label}</dt>
+      <dd className="money text-[24px]" style={{ color: valueColor(amount) }}>{formatCurrency(amount)}</dd>
     </div>
   )
 }

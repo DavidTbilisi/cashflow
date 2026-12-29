@@ -12,7 +12,7 @@ interface Props {
 
 export function ChartsDashboard({ player, history }: Props) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '20px' }}>
       <NetWorthTrend history={history} />
       <PassiveVsExpensesTrend history={history} />
       <AssetClassMix player={player} />

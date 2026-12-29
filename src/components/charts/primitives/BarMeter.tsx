@@ -15,7 +15,7 @@ interface Props {
 export function BarMeter({ bars }: Props) {
   if (bars.length === 0) {
     return (
-      <p style={{ color: 'var(--color-fog)', fontSize: '10px', fontFamily: 'var(--font-data)', margin: 0 }}>
+      <p style={{ color: 'var(--color-fog)', fontSize: '12px', fontFamily: 'var(--font-data)', margin: 0 }}>
         —
       </p>
     )
@@ -24,7 +24,7 @@ export function BarMeter({ bars }: Props) {
   const maxVal = Math.max(...bars.map((b) => b.total || b.value), 1)
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
       {bars.map((b, i) => {
         const pct = (Math.max(0, b.value) / maxVal) * 100
         return (
@@ -35,12 +35,12 @@ export function BarMeter({ bars }: Props) {
               alignItems: 'center',
               gap: '6px',
               fontFamily: 'var(--font-data)',
-              fontSize: '10px',
+              fontSize: '12px',
             }}
           >
             <span
               style={{
-                width: '70px',
+                width: '38%',
                 color: 'var(--color-mist)',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
@@ -53,9 +53,9 @@ export function BarMeter({ bars }: Props) {
             <div
               style={{
                 flex: 1,
-                height: '4px',
-                background: 'var(--color-rim)',
-                borderRadius: '1px',
+                height: '8px',
+                background: 'var(--color-track)',
+                borderRadius: '99px',
                 overflow: 'hidden',
               }}
             >
@@ -63,12 +63,12 @@ export function BarMeter({ bars }: Props) {
                 style={{
                   width: `${pct}%`,
                   height: '100%',
-                  background: b.color ?? 'var(--color-snow)',
+                  background: b.color ?? 'var(--color-wire)',
                   transition: 'width 0.4s',
                 }}
               />
             </div>
-            <span style={{ width: '58px', textAlign: 'right', color: b.color ?? 'var(--color-fog)', flexShrink: 0 }}>
+            <span style={{ width: '64px', textAlign: 'right', color: b.color ?? 'var(--color-fog)', flexShrink: 0 }}>
               {formatCurrency(b.value)}
             </span>
           </div>

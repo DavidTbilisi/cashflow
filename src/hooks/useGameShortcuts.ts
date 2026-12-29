@@ -23,6 +23,8 @@ export function useShortcutEngine(): ActiveShortcut[] {
   const toggleHelp = useUIStore((s) => s.toggleHelp)
   const setHelp = useUIStore((s) => s.setHelp)
   const helpOpen = useUIStore((s) => s.helpOpen)
+  const gameView = useUIStore((s) => s.gameView)
+  const setGameView = useUIStore((s) => s.setGameView)
 
   // Store actions are stable identities — grab them once.
   const actions = useMemo<ShortcutActions>(() => {
@@ -46,7 +48,13 @@ export function useShortcutEngine(): ActiveShortcut[] {
     }
   }, [])
 
-  const shortcuts = useMemo(() => buildActiveShortcuts(game, modalOpen, actions), [game, modalOpen, actions])
+  // Game keys only work while the table is visible — Enter must never roll or buy
+  // behind the Financial sheet or the Codex.
+  const onTable = gameView === 'table'
+  const shortcuts = useMemo(
+    () => (onTable ? buildActiveShortcuts(game, modalOpen, actions) : []),
+    [onTable, game, modalOpen, actions],
+  )
 
   // The handler reads the latest list/help-state via refs so it installs once.
   const listRef = useRef(shortcuts)
@@ -73,6 +81,19 @@ export function useShortcutEngine(): ActiveShortcut[] {
         return
       }
 
+      // Read the page from the store, not from the last render: a key pressed right
+      // after switching pages must not reach the table.
+      if (useUIStore.getState().gameView !== 'table') {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          setGameView('table')
+        }
+        return
+      }
+
+      // A focused button or link handles its own Enter/Space.
+      if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof HTMLElement && e.target.closest('button, a, select')) return
+
       const match = listRef.current.find((s) => s.match(e))
       if (match) {
         e.preventDefault()
@@ -81,7 +102,7 @@ export function useShortcutEngine(): ActiveShortcut[] {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [toggleHelp, setHelp])
+  }, [toggleHelp, setHelp, setGameView])
 
   return shortcuts
 }

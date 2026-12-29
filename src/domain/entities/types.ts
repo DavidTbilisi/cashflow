@@ -186,6 +186,8 @@ export interface PlayerState {
   name: string
   color: string
   isHuman: boolean
+  /** Starting profession, e.g. "Teacher". Missing on saves made before it was recorded. */
+  profession?: string
   quadrant: ESBIQuadrant
   boardTrack: BoardTrack
   boardPosition: number

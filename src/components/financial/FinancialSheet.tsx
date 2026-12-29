@@ -4,260 +4,253 @@ import { computeSummary } from '../../domain/services/financialCalc'
 import { formatCurrency } from '../../utils/currency'
 import { valueColor } from '../../utils/colors'
 import { useGameStore } from '../../store/gameStore'
+import { useUIStore } from '../../store/uiStore'
 import { AnchorProgressBar } from '../progress/AnchorProgressBar'
+import { ChartsDashboard } from '../charts/ChartsDashboard'
 import { InfoLabel, TERM_INFO, type ConceptInfo } from '../ui/conceptInfo'
+import { TimeGauge } from './TimeGauge'
+import { SocialGauge } from './SocialGauge'
 
-interface Props { player: PlayerState }
+/** The Financial sheet page: balances, monthly cash flow, assets, debts and progress. */
+export function FinancialSheet() {
+  const game = useGameStore((s) => s.game)
+  const setGameView = useUIStore((s) => s.setGameView)
+  if (!game) return null
 
-export function FinancialSheet({ player }: Props) {
-  const { finances } = player
-  const s = computeSummary(finances)
+  const player = game.players[game.currentPlayerIndex]
+  const s = computeSummary(player.finances)
+  const signed = (n: number) => `${n > 0 ? '+' : ''}${formatCurrency(n)}`
+
+  return (
+    <div className="mx-auto w-full max-w-[1228px] px-4 pb-14 pt-5 lg:px-6 lg:pt-8">
+      <button onClick={() => setGameView('table')} className="btn btn-outline btn-sm">Back to the table</button>
+      <h1 className="display mt-5 text-[47px] lg:text-[69px]">Financial sheet</h1>
+      <p className="mt-1 text-[16px] text-fog">
+        {player.name}{player.profession && ` · ${player.profession}`}
+      </p>
+
+      <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-4 rounded-[8px] bg-forest px-6 py-5 text-card sm:grid-cols-3">
+        <Balance label="Cash on hand" value={formatCurrency(player.finances.cashBalance)} />
+        <Balance label="Net cash flow / mo" value={signed(s.monthlyCashFlow)} />
+        <Balance label="Passive income / mo" value={formatCurrency(s.totalPassiveIncome)} />
+      </dl>
+
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <MonthlyCashFlow player={player} />
+          <Assets player={player} />
+          <NetWorth player={player} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
+          <FastTrackCoverage player={player} />
+          <Debts player={player} />
+          <SheetCard title="Progress">
+            <div className="space-y-5">
+              <AnchorProgressBar player={player} />
+              <TimeGauge player={player} />
+              <SocialGauge player={player} />
+            </div>
+          </SheetCard>
+        </div>
+      </div>
+
+      <h2 className="display mb-4 mt-10 text-[34px]">Over time</h2>
+      <ChartsDashboard player={player} history={game.history[player.id] ?? []} />
+    </div>
+  )
+}
+
+function Balance({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-[13px] text-[#CFE0CF]">{label}</dt>
+      <dd className="money mt-0.5 text-[28px] leading-tight">{value}</dd>
+    </div>
+  )
+}
+
+function SheetCard({ title, info, children }: { title: string; info?: ConceptInfo; children: ReactNode }) {
+  return (
+    <section className="rounded-[8px] border border-[#CAD4BE] bg-card p-5 lg:p-6">
+      <h2 className="mb-4 text-[18px] font-semibold">
+        {info ? <InfoLabel info={info}>{title}</InfoLabel> : title}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+function Row({ label, value, strong, color, tag }: { label: ReactNode; value: string; strong?: boolean; color?: string; tag?: string }) {
+  return (
+    <div className={`flex items-baseline justify-between gap-4 py-2 text-[14px] ${strong ? 'border-t border-wire font-semibold' : 'border-t border-rim first:border-t-0'}`}>
+      <span className={`min-w-0 ${strong ? '' : 'text-mist'}`}>
+        {label}
+        {tag && <span className="ml-2 rounded bg-sage px-1.5 py-0.5 text-[11px] font-medium text-seafoam">{tag}</span>}
+      </span>
+      <span className="money whitespace-nowrap" style={{ color }}>{value}</span>
+    </div>
+  )
+}
+
+function FlowBar({ label, value, max, color }: { label: ReactNode; value: number; max: number; color: string }) {
+  return (
+    <div>
+      <div className="mb-1.5 flex justify-between text-[14px]">
+        <span className="font-medium">{label}</span>
+        <span className="money">{formatCurrency(value)}</span>
+      </div>
+      <div className="track h-3"><div className="track-fill" style={{ width: `${max > 0 ? (value / max) * 100 : 0}%`, background: color }} /></div>
+    </div>
+  )
+}
+
+function MonthlyCashFlow({ player }: { player: PlayerState }) {
+  const { incomeSources, expenseLines, numberOfChildren } = player.finances
+  const s = computeSummary(player.finances)
+  const max = Math.max(s.totalMonthlyIncome, s.totalMonthlyExpenses, 1)
+  return (
+    <SheetCard title="Monthly cash flow" info={TERM_INFO.cashFlow}>
+      <div className="space-y-3.5">
+        <FlowBar label={<InfoLabel info={TERM_INFO.income}>Incoming</InfoLabel>} value={s.totalMonthlyIncome} max={max} color="var(--color-seafoam)" />
+        <FlowBar label={<InfoLabel info={TERM_INFO.expenses}>Expenses</InfoLabel>} value={s.totalMonthlyExpenses} max={max} color="#A76148" />
+      </div>
+
+      <div className="mt-5 grid gap-x-8 gap-y-5 md:grid-cols-2">
+        <div>
+          <p className="label-mono mb-1">Income</p>
+          {incomeSources.map((src) => (
+            <Row key={src.id} label={src.label} tag={src.isPassive ? 'Passive' : undefined} value={formatCurrency(src.monthlyAmount)} />
+          ))}
+          <Row strong label="Total income" value={formatCurrency(s.totalMonthlyIncome)} />
+        </div>
+        <div>
+          <p className="label-mono mb-1">Expenses</p>
+          {expenseLines.map((e) => <Row key={e.id} label={e.label} value={formatCurrency(e.monthlyAmount)} />)}
+          {s.childExpense > 0 && (
+            <Row label={`Children (${numberOfChildren})`} value={formatCurrency(s.childExpense)} />
+          )}
+          <Row strong label="Total expenses" value={formatCurrency(s.totalMonthlyExpenses)} />
+        </div>
+      </div>
+
+      <div className="mt-5 flex items-baseline justify-between rounded-[6px] bg-sage px-4 py-3">
+        <span className="text-[15px] font-semibold">Net monthly cash flow</span>
+        <span className="money text-[20px]" style={{ color: valueColor(s.monthlyCashFlow) }}>
+          {s.monthlyCashFlow > 0 ? '+' : ''}{formatCurrency(s.monthlyCashFlow)}
+        </span>
+      </div>
+    </SheetCard>
+  )
+}
+
+function FastTrackCoverage({ player }: { player: PlayerState }) {
+  const s = computeSummary(player.finances)
+  const pct = s.totalMonthlyExpenses > 0 ? Math.round(Math.min(s.totalPassiveIncome / s.totalMonthlyExpenses, 1) * 100) : 0
+  const toCover = Math.max(s.totalMonthlyExpenses - s.totalPassiveIncome, 0)
+  return (
+    <SheetCard title={player.boardTrack === 'fast_track' ? 'On the Fast Track' : 'Path to the Fast Track'} info={TERM_INFO.freedomGauge}>
+      <p className="display text-[52px]">{pct}%</p>
+      <p className="mb-3 text-[14px] text-fog">of monthly expenses covered by passive income</p>
+      <div className="track h-3"><div className="track-fill bg-pine" style={{ width: `${pct}%` }} /></div>
+      <div className="mt-3">
+        <Row label="Passive income" value={formatCurrency(s.totalPassiveIncome)} />
+        <Row label="Monthly expenses" value={formatCurrency(s.totalMonthlyExpenses)} />
+        <Row strong label="Still to cover" value={formatCurrency(toCover)} />
+      </div>
+    </SheetCard>
+  )
+}
+
+function Assets({ player }: { player: PlayerState }) {
+  const { assets, liabilities } = player.finances
+  return (
+    <SheetCard title="Assets" info={TERM_INFO.assets}>
+      {assets.length === 0 ? (
+        <p className="text-[14px] leading-relaxed text-fog">You don’t own any assets yet. Land on an Opportunity to find a deal.</p>
+      ) : (
+        <ul className="divide-y divide-[#CAD4BE]">
+          {assets.map((a) => {
+            const owed = liabilities.find((l) => l.assetId === a.id)?.totalOwed ?? 0
+            const net = a.monthlyPassiveIncome - a.monthlyExpense
+            return (
+              <li key={a.id} className="py-4 first:pt-0 last:pb-0">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="text-[16px] font-semibold">{a.name}</h3>
+                  <span className="text-[13px] capitalize text-fog">{a.assetClass.replace(/_/g, ' ')}</span>
+                </div>
+                <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-4">
+                  <Fact label="Value" value={formatCurrency(a.currentValue)} />
+                  <Fact label="Owed" value={formatCurrency(owed)} />
+                  <Fact label="Equity" value={formatCurrency(a.currentValue - owed)} />
+                  <Fact label="Net income / mo" value={formatCurrency(net)} color={valueColor(net)} />
+                </dl>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </SheetCard>
+  )
+}
+
+function Fact({ label, value, color }: { label: string; value: string; color?: string }) {
+  return (
+    <div>
+      <dt className="text-[12px] text-fog">{label}</dt>
+      <dd className="money text-[15px]" style={{ color }}>{value}</dd>
+    </div>
+  )
+}
+
+function Debts({ player }: { player: PlayerState }) {
   const payOffDebt = useGameStore((st) => st.payOffDebt)
   const takeLoan = useGameStore((st) => st.takeLoan)
-  const currentId = useGameStore((st) => (st.game ? st.game.players[st.game.currentPlayerIndex].id : null))
-  const isCurrent = currentId === player.id
-  const canBorrow = isCurrent && player.boardTrack !== 'fast_track'
-
+  const { liabilities, cashBalance } = player.finances
   return (
-    <div className="flex flex-col gap-0 text-xs" style={{ color: 'var(--color-snow)' }}>
-
-      {/* INCOME */}
-      <Section label="Income" color="var(--color-mist)" info={TERM_INFO.income}>
-        <TableHeader left="Source" right="Cash Flow/mo" />
-        {finances.incomeSources.map((src) => (
-          <TableRow
-            key={src.id}
-            left={
-              <span>
-                {src.label}
-                {src.isPassive && (
-                  <span
-                    className="ml-1.5 text-[9px] font-bold px-1 py-px"
-                    style={{ background: 'var(--color-wire)', color: 'var(--color-mist)', borderRadius: '2px' }}
-                  >
-                    PASSIVE
-                  </span>
-                )}
-              </span>
-            }
-            right={<Num value={src.monthlyAmount} />}
-          />
-        ))}
-        <TotalRow left="Total Income" right={<Num value={s.totalMonthlyIncome} bold />} />
-      </Section>
-
-      {/* EXPENSES */}
-      <Section label="Expenses" color="var(--color-fog)" info={TERM_INFO.expenses}>
-        <TableHeader left="Item" right="Amount/mo" />
-        {finances.expenseLines.map((e) => (
-          <TableRow key={e.id} left={e.label} right={<Num value={-e.monthlyAmount} />} />
-        ))}
-        <TotalRow left="Total Expenses" right={<Num value={-s.totalMonthlyExpenses} bold />} />
-      </Section>
-
-
-      {/* ASSETS + LIABILITIES side by side */}
-      <div className="flex" style={{ borderTop: '1px solid var(--color-rim)' }}>
-        {/* Assets */}
-        <div className="flex-1" style={{ borderRight: '1px solid var(--color-rim)' }}>
-          <div
-            className="px-3 py-1.5 flex items-center gap-2"
-            style={{ background: 'var(--color-rim)', borderBottom: '1px solid var(--color-rim)' }}
-          >
-            <InfoLabel
-              info={TERM_INFO.assets}
-              className="text-[10px] font-bold tracking-widest uppercase"
-              style={{ color: 'var(--color-mist)' }}
-            >
-              Assets
-            </InfoLabel>
-          </div>
-          <div className="px-3 py-2">
-            <ALHeader left="Item" right="Value" />
-            <ALRow label="Cash" value={<Num value={finances.cashBalance} />} />
-            {finances.assets.map((a) => (
-              <ALRow
-                key={a.id}
-                label={a.name}
-                value={<Num value={a.currentValue} />}
-                sub={`+${formatCurrency(a.monthlyPassiveIncome)}/mo`}
-              />
-            ))}
-            {finances.assets.length === 0 && (
-              <p className="text-[10px] italic py-1" style={{ color: 'var(--color-fog)' }}>None yet</p>
-            )}
-            <ALTotal label="Total Assets" value={<Num value={s.totalAssetValue} bold />} />
-          </div>
+    <SheetCard title="Debts" info={TERM_INFO.liabilities}>
+      {liabilities.length === 0 && <p className="text-[14px] text-fog">You don’t owe anything.</p>}
+      <ul className="divide-y divide-rim">
+        {liabilities.map((l) => {
+          const isBankLoan = l.id === 'bank_loan'
+          const canPay = cashBalance >= (isBankLoan ? 1000 : l.totalOwed)
+          return (
+            <li key={l.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
+              <div className="min-w-0">
+                <p className="text-[14px] font-medium">{l.label}</p>
+                <p className="text-[13px] text-fog">
+                  <span className="money text-snow">{formatCurrency(l.totalOwed)}</span> owed
+                  {l.monthlyPayment > 0 && `, ${formatCurrency(l.monthlyPayment)}/mo`}
+                </p>
+              </div>
+              {canPay && (
+                <button onClick={() => payOffDebt(l.id, 1)} className="btn btn-outline btn-sm flex-shrink-0">
+                  {isBankLoan ? 'Repay $1,000' : 'Pay off'}
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {player.boardTrack !== 'fast_track' && (
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-rim pt-4">
+          <p className="text-[13px] leading-snug text-fog">A bank loan costs $100 a month for every $1,000.</p>
+          <button onClick={() => takeLoan(1000)} className="btn btn-dark btn-sm flex-shrink-0">Borrow $1,000</button>
         </div>
-
-        {/* Liabilities */}
-        <div className="flex-1">
-          <div
-            className="px-3 py-1.5 flex items-center gap-2"
-            style={{ background: 'var(--color-rim)', borderBottom: '1px solid var(--color-rim)' }}
-          >
-            <InfoLabel
-              info={TERM_INFO.liabilities}
-              className="text-[10px] font-bold tracking-widest uppercase"
-              style={{ color: 'var(--color-fog)' }}
-            >
-              Liabilities
-            </InfoLabel>
-          </div>
-          <div className="px-3 py-2">
-            <ALHeader left="Item" right="Owed" />
-            {finances.liabilities.length === 0 ? (
-              <p className="text-[10px] italic py-1" style={{ color: 'var(--color-fog)' }}>None</p>
-            ) : (
-              finances.liabilities.map((l) => {
-                const isBankLoan = l.id === 'bank_loan'
-                const cost = isBankLoan ? 1000 : l.totalOwed
-                const canPay = isCurrent && finances.cashBalance >= cost
-                return (
-                  <div key={l.id} className="py-0.5">
-                    <div className="flex justify-between items-baseline">
-                      <span className="text-[11px] truncate max-w-[78px]" style={{ color: 'var(--color-mist)' }}>{l.label}</span>
-                      <Num value={-l.totalOwed} />
-                    </div>
-                    {canPay && (
-                      <button
-                        onClick={() => payOffDebt(l.id, 1)}
-                        className="text-[9px] mt-0.5 px-1.5 py-px transition-opacity hover:opacity-80"
-                        style={{ color: 'var(--color-mist)', border: '1px solid var(--color-wire)', borderRadius: '2px', background: 'transparent', cursor: 'pointer' }}
-                      >
-                        {isBankLoan ? 'Repay $1k' : `Pay off ${formatCurrency(l.totalOwed)}`}
-                      </button>
-                    )}
-                  </div>
-                )
-              })
-            )}
-            {canBorrow && (
-              <button
-                onClick={() => takeLoan(1000)}
-                className="mt-1 text-[9px] px-1.5 py-px transition-opacity hover:opacity-80"
-                style={{ color: 'var(--color-mist)', border: '1px solid var(--color-wire)', borderRadius: '2px', background: 'transparent', cursor: 'pointer' }}
-              >
-                Borrow $1k
-              </button>
-            )}
-            <ALTotal label="Total Liabilities" value={<Num value={-s.totalLiabilities} bold />} />
-          </div>
-        </div>
-      </div>
-
-      {/* PROGRESS */}
-      <div className="px-3 pb-4" style={{ borderTop: '1px solid var(--color-rim)', paddingTop: '12px' }}>
-        <AnchorProgressBar player={player} />
-      </div>
-
-    </div>
-  )
-}
-
-/* ── Primitives ───────────────────────────────────────────────── */
-
-function Section({ label, color, children, info }: { label: string; color: string; children: ReactNode; info?: ConceptInfo }) {
-  const titleStyle = { fontFamily: 'var(--font-display)', fontSize: '13px', color }
-  const titleClass = 'text-[11px] font-bold tracking-widest uppercase'
-  return (
-    <div style={{ borderBottom: '1px solid var(--color-rim)' }}>
-      <div
-        className="px-3 py-1.5 flex items-center gap-2"
-        style={{
-          background: color + '0C',
-          borderBottom: '1px solid var(--color-rim)',
-          borderLeft: `2px solid ${color}`,
-        }}
-      >
-        {info ? (
-          <InfoLabel info={info} className={titleClass} style={titleStyle}>{label}</InfoLabel>
-        ) : (
-          <span className={titleClass} style={titleStyle}>{label}</span>
-        )}
-      </div>
-      <div className="px-3 py-2">{children}</div>
-    </div>
-  )
-}
-
-function TableHeader({ left, right }: { left: string; right: string }) {
-  return (
-    <div className="flex justify-between pb-1 mb-1" style={{ borderBottom: '1px solid var(--color-rim)' }}>
-      <span className="text-[9px] uppercase tracking-widest" style={{ color: 'var(--color-fog)' }}>{left}</span>
-      <span className="text-[9px] uppercase tracking-widest" style={{ color: 'var(--color-fog)' }}>{right}</span>
-    </div>
-  )
-}
-
-function TableRow({ left, right }: { left: ReactNode; right: ReactNode }) {
-  return (
-    <div className="flex justify-between items-center py-0.5">
-      <span className="flex-1 truncate pr-2 text-[11px]" style={{ color: 'var(--color-mist)' }}>{left}</span>
-      <span>{right}</span>
-    </div>
-  )
-}
-
-function TotalRow({ left, right }: { left: string; right: ReactNode }) {
-  return (
-    <div
-      className="flex justify-between items-center py-0.5 mt-1 pt-1"
-      style={{ borderTop: '1px solid var(--color-wire)' }}
-    >
-      <span className="text-[11px] font-semibold" style={{ color: 'var(--color-snow)' }}>{left}</span>
-      <span>{right}</span>
-    </div>
-  )
-}
-
-
-function ALHeader({ left, right }: { left: string; right: string }) {
-  return (
-    <div className="flex justify-between pb-1 mb-0.5" style={{ borderBottom: '1px solid var(--color-rim)' }}>
-      <span className="text-[9px] uppercase tracking-widest" style={{ color: 'var(--color-fog)' }}>{left}</span>
-      <span className="text-[9px] uppercase tracking-widest" style={{ color: 'var(--color-fog)' }}>{right}</span>
-    </div>
-  )
-}
-
-function ALRow({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
-  return (
-    <div className="py-0.5">
-      <div className="flex justify-between items-baseline">
-        <span className="text-[11px] truncate max-w-[80px]" style={{ color: 'var(--color-mist)' }}>{label}</span>
-        <span>{value}</span>
-      </div>
-      {sub && (
-        <span className="text-[9px]" style={{ color: 'var(--color-mist)', fontFamily: 'var(--font-data)' }}>{sub}</span>
       )}
-    </div>
+    </SheetCard>
   )
 }
 
-function ALTotal({ label, value }: { label: string; value: ReactNode }) {
+function NetWorth({ player }: { player: PlayerState }) {
+  const s = computeSummary(player.finances)
+  const { profitAccount = 0, taxAccount = 0 } = player.finances
   return (
-    <div
-      className="flex justify-between items-center py-0.5 mt-1 pt-1"
-      style={{ borderTop: '1px solid var(--color-wire)' }}
-    >
-      <span className="text-[10px] font-semibold" style={{ color: 'var(--color-snow)' }}>{label}</span>
-      <span>{value}</span>
-    </div>
-  )
-}
-
-function Num({ value, bold }: { value: number; bold?: boolean }) {
-  return (
-    <span
-      className={bold ? 'font-bold' : 'font-medium'}
-      style={{
-        color: valueColor(value),
-        fontFamily: 'var(--font-data)',
-        fontSize: '11px',
-      }}
-    >
-      {formatCurrency(value)}
-    </span>
+    <SheetCard title="Net worth" info={TERM_INFO.netWorth}>
+      <Row label="Total assets" value={formatCurrency(s.totalAssetValue)} />
+      <Row label="Total debts" value={formatCurrency(-s.totalLiabilities)} color={valueColor(-s.totalLiabilities)} />
+      {profitAccount > 0 && <Row label="Profit account" tag="Sealed" value={formatCurrency(profitAccount)} />}
+      {taxAccount > 0 && <Row label="Tax account" tag="Sealed" value={formatCurrency(taxAccount)} />}
+      <Row strong label="Net worth" value={formatCurrency(s.netWorth)} color={valueColor(s.netWorth)} />
+    </SheetCard>
   )
 }

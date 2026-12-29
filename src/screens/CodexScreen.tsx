@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   CATEGORY_LABELS,
   PRINCIPLES,
@@ -12,36 +12,38 @@ import { useDiscoveryStore, discoveredCount } from '../store/discoveryStore'
 
 interface Props {
   onBack: () => void
-  /** Label/handler for the primary action — "Back to Menu" or "Back to Game". */
+  /** Label/handler for the primary action — "Back to menu" or "Back to game". */
   backLabel?: string
+  /** Principle to open on, when the Codex was reached from a specific one. */
+  focusId?: string | null
 }
 
-/** Accent colour per category — keeps the neon language consistent. */
 const CATEGORY_ACCENT: Record<PrincipleCategory, string> = {
-  foundations: 'var(--color-gold)',
-  mindset: 'var(--color-iris)',
-  saving: 'var(--color-seafoam)',
-  investing: 'var(--color-azure)',
-  debt: 'var(--color-flame)',
-  earning: 'var(--color-neon)',
-  business: 'var(--color-honey)',
+  foundations: '#537753',
+  mindset: '#A77046',
+  saving: '#57816D',
+  investing: '#53778D',
+  debt: '#AA634E',
+  earning: '#8577A0',
+  business: '#997F42',
 }
 
-const SURFACE_TINT: Record<PrincipleSurface, string> = {
-  mechanic: 'var(--color-azure)',
-  card: 'var(--color-iris)',
-  gauge: 'var(--color-seafoam)',
-  win_lose: 'var(--color-gold)',
-  concept: 'var(--color-mist)',
+const UNLOCK_HINT: Record<PrincipleSurface, string> = {
+  mechanic: 'Play on until this rule affects your turn.',
+  card: 'Draw a card that teaches it.',
+  gauge: 'Reach the financial state this gauge measures.',
+  win_lose: 'Get close enough to winning or losing to see it at work.',
+  concept: 'Reach the situation it describes.',
 }
 
-export function CodexScreen({ onBack, backLabel = 'Back to Menu' }: Props) {
+export function CodexScreen({ onBack, backLabel = 'Back to menu', focusId = null }: Props) {
   const [query, setQuery] = useState('')
   const [activeCat, setActiveCat] = useState<PrincipleCategory | 'all'>('all')
-  const [expanded, setExpanded] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(focusId)
   const [studyMode, setStudyMode] = useState(false)
   const [discoveredOnly, setDiscoveredOnly] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
+  const scroller = useRef<HTMLDivElement>(null)
 
   const discovered = useDiscoveryStore((s) => s.discovered)
   const resetProgress = useDiscoveryStore((s) => s.reset)
@@ -68,343 +70,222 @@ export function CodexScreen({ onBack, backLabel = 'Back to Menu' }: Props) {
     })
   }, [query, activeCat, discoveredOnly, studyMode, discovered])
 
-  // Group filtered results by category, preserving canonical order.
-  const groups = useMemo(() => {
-    return PRINCIPLE_CATEGORIES.map((cat) => ({
-      cat,
-      items: filtered.filter((p) => p.category === cat),
-    })).filter((g) => g.items.length > 0)
-  }, [filtered])
+  // Wide screens always show a principle; phones show the list until one is picked.
+  const reading = PRINCIPLES.find((p) => p.id === selectedId) ?? filtered[0] ?? null
+  const isRevealed = (p: Principle) => studyMode || !!discovered[p.id]
+
+  const open = (id: string | null) => {
+    setSelectedId(id)
+    if (window.innerWidth < 1024) scroller.current?.scrollTo?.({ top: 0 })
+  }
+
+  const topics = [
+    { id: 'all' as const, label: 'All topics', color: 'var(--color-pine)', count: total },
+    ...PRINCIPLE_CATEGORIES.map((c) => ({
+      id: c,
+      label: CATEGORY_LABELS[c],
+      color: CATEGORY_ACCENT[c],
+      count: PRINCIPLES.filter((p) => p.category === c).length,
+    })),
+  ]
 
   return (
-    <div className="h-screen overflow-y-auto" style={{ background: 'var(--color-ink)' }}>
-      <div className="max-w-5xl mx-auto px-6 py-10">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <button
-            onClick={onBack}
-            className="text-xs tracking-wider transition-colors"
-            style={{ color: 'var(--color-fog)', background: 'transparent', border: 'none', cursor: 'pointer' }}
-            onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--color-mist)' }}
-            onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--color-fog)' }}
-          >
-            ← {backLabel}
-          </button>
-          <span className="text-[10px] tracking-[0.3em] uppercase font-medium" style={{ color: 'var(--color-fog)' }}>
-            {PRINCIPLES.length} principles
-          </span>
-        </div>
+    <div ref={scroller} className="h-screen overflow-y-auto bg-[#F8F4E9]">
+      <div className="mx-auto max-w-[1276px] px-4 pb-14 lg:px-6">
+        <header className="flex h-[71px] items-center justify-between border-b border-[#CCD6C3]">
+          <span className="display text-[34px] lg:text-[39px]">Cashflow</span>
+          <button onClick={onBack} className="btn btn-outline btn-sm">{backLabel}</button>
+        </header>
 
-        <h1
-          className="text-4xl font-light mb-1"
-          style={{ fontFamily: 'var(--font-display)', color: 'var(--color-snow)' }}
-        >
-          The <span style={{ color: 'var(--color-gold)' }} className="text-glow-soft">Wealth Codex</span>
-        </h1>
-        <p className="text-sm leading-relaxed mb-7 max-w-2xl" style={{ color: 'var(--color-mist)' }}>
-          Every idea this game is built on — from <em>Rich Dad Poor Dad</em> and the{' '}
-          <em>Richest Man in Babylon</em> to <em>Psychology of Money</em>, <em>Naval</em>,{' '}
-          <em>Profit First</em> and the <em>Fastlane</em>. You <strong style={{ color: 'var(--color-snow)' }}>unlock
-          each one by meeting it in play</strong> — drawing its card, or reaching the financial state it describes.
-        </p>
+        <div className={`${selectedId ? 'hidden lg:flex' : 'flex'} mt-7 flex-wrap items-start justify-between gap-6`}>
+          <div>
+            <h1 className="display text-[52px] lg:text-[76px]">Wealth Codex</h1>
+            <p className="mt-1 max-w-[560px] text-[16px] leading-relaxed text-fog">
+              The money principles behind the game. You unlock each one by meeting it in play.
+            </p>
+          </div>
 
-        {/* Discovery progress */}
-        <div className="mb-5">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.18em]" style={{ color: 'var(--color-gold)' }}>
-              Discovered in play
-            </span>
-            <span className="text-xs font-bold" style={{ color: 'var(--color-snow)', fontFamily: 'var(--font-data)' }}>
-              {found} / {total}
-              <span style={{ color: 'var(--color-fog)' }}> · {pct}%</span>
-            </span>
-          </div>
-          <div className="neon-bar h-2">
-            <div
-              className="neon-bar-fill"
-              style={{ width: `${pct}%`, background: 'var(--color-gold)', boxShadow: '0 0 10px var(--color-gold)' }}
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
-            <ToggleChip label="Show locked" active={!discoveredOnly} onClick={() => setDiscoveredOnly((v) => !v)} />
-            <ToggleChip label="Study mode (reveal all)" active={studyMode} onClick={() => setStudyMode((v) => !v)} />
-            {found === total && (
-              <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--color-seafoam)' }}>
-                ◆ Codex complete — every principle played ◆
-              </span>
-            )}
-            {found > 0 && (
-              <span className="ml-auto flex items-center gap-2">
-                {confirmReset ? (
-                  <>
-                    <span className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--color-fog)' }}>
-                      Reset {found} discovered?
-                    </span>
-                    <button
-                      onClick={() => { resetProgress(); setConfirmReset(false) }}
-                      className="text-[10px] font-bold uppercase tracking-wider"
-                      style={{ color: 'var(--color-flame)', background: 'transparent', border: 'none', cursor: 'pointer' }}
-                    >
-                      Yes, reset
-                    </button>
-                    <button
-                      onClick={() => setConfirmReset(false)}
-                      className="text-[10px] uppercase tracking-wider"
-                      style={{ color: 'var(--color-mist)', background: 'transparent', border: 'none', cursor: 'pointer' }}
-                    >
-                      Cancel
-                    </button>
-                  </>
-                ) : (
+          <div className="w-full rounded-[8px] bg-forest p-4 text-card sm:w-[310px]">
+            <p className="label-mono !text-[#CFE0CF]">Discovered in play</p>
+            <div className="flex min-h-[52px] items-center justify-between gap-3">
+              <span className="display text-[44px] !text-card">{found} / {total}</span>
+              {found > 0 && !confirmReset && (
+                <button onClick={() => setConfirmReset(true)} className="btn btn-outline btn-sm" title="Clear your lifetime discovery progress">
+                  Reset progress
+                </button>
+              )}
+            </div>
+            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#537753]">
+              <div className="track-fill bg-lime" style={{ width: `${pct}%` }} />
+            </div>
+            {confirmReset && (
+              <div className="mt-3.5">
+                <p className="text-[13px] leading-snug">This locks all {found} principles you’ve discovered. You can’t undo it.</p>
+                <div className="mt-2.5 flex gap-2">
+                  <button onClick={() => setConfirmReset(false)} className="btn btn-outline btn-sm flex-1">Cancel</button>
                   <button
-                    onClick={() => setConfirmReset(true)}
-                    title="Clear your lifetime discovery progress"
-                    className="text-[10px] uppercase tracking-wider transition-colors"
-                    style={{ color: 'var(--color-fog)', background: 'transparent', border: 'none', cursor: 'pointer' }}
-                    onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--color-flame)' }}
-                    onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--color-fog)' }}
+                    onClick={() => { resetProgress(); setConfirmReset(false) }}
+                    className="btn btn-sm flex-1 bg-flame text-card"
                   >
-                    ↺ Reset progress
+                    Yes, reset
                   </button>
-                )}
-              </span>
+                </div>
+              </div>
             )}
           </div>
         </div>
 
-        {/* Search */}
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search principles, books, ideas…"
-          className="w-full mb-4 px-3.5 py-2.5 text-sm outline-none"
-          style={{
-            background: 'var(--color-card)',
-            border: '1px solid var(--color-rim)',
-            borderRadius: '4px',
-            color: 'var(--color-snow)',
-            fontFamily: 'var(--font-ui)',
-          }}
-          onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--color-gold)' }}
-          onBlur={(e) => { e.currentTarget.style.borderColor = 'var(--color-rim)' }}
-        />
-
-        {/* Category filter rail */}
-        <div className="flex flex-wrap gap-2 mb-7">
-          <FilterChip label="All" active={activeCat === 'all'} accent="var(--color-snow)" onClick={() => setActiveCat('all')} />
-          {PRINCIPLE_CATEGORIES.map((cat) => (
-            <FilterChip
-              key={cat}
-              label={CATEGORY_LABELS[cat]}
-              active={activeCat === cat}
-              accent={CATEGORY_ACCENT[cat]}
-              onClick={() => setActiveCat(cat)}
-            />
-          ))}
+        <div className={`${selectedId ? 'hidden lg:flex' : 'flex'} mt-6 flex-wrap gap-2.5`}>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search principles, books, ideas…"
+            aria-label="Search principles"
+            className="field h-[46px] min-w-0 flex-[1_1_300px] px-3.5 text-[15px]"
+          />
+          <Toggle active={studyMode} onClick={() => setStudyMode((v) => !v)} title="Read every principle, including locked ones">Study mode</Toggle>
+          <Toggle active={discoveredOnly} onClick={() => setDiscoveredOnly((v) => !v)}>Discovered only</Toggle>
         </div>
 
-        {/* Grouped results */}
-        {groups.length === 0 && (
-          <p className="text-sm py-10 text-center" style={{ color: 'var(--color-fog)' }}>
-            {query.trim()
-              ? `No principles match “${query}”.`
-              : discoveredOnly
-                ? 'Nothing discovered yet — play a few turns, or turn on “Study mode” to read them all.'
-                : 'No principles to show.'}
-          </p>
-        )}
+        <div className="mt-5 grid items-start gap-4 lg:grid-cols-[222px_minmax(0,374px)_minmax(0,1fr)]">
+          <nav
+            aria-label="Topics"
+            className={`${selectedId ? 'hidden lg:block' : ''} rounded-[8px] border border-[#CCD6C3] bg-paper p-2 lg:sticky lg:top-4`}
+          >
+            <p className="label-mono px-2 pb-2 pt-1.5">Topics</p>
+            <ul className="grid grid-cols-2 gap-x-1 lg:grid-cols-1">
+              {topics.map((t) => {
+                const active = activeCat === t.id
+                return (
+                  <li key={t.id}>
+                    <button
+                      onClick={() => setActiveCat(t.id)}
+                      aria-pressed={active}
+                      className={`flex min-h-[44px] w-full items-center gap-2 rounded-[5px] px-2 text-left text-[13px] font-semibold leading-tight ${active ? 'bg-[#E0EAD5]' : 'hover:bg-[#E9E6CF]'}`}
+                    >
+                      <span aria-hidden className="h-[7px] w-[7px] flex-shrink-0 rounded-full" style={{ background: t.color }} />
+                      <span className="min-w-0 flex-1">{t.label}</span>
+                      <span className="font-data text-[12px] font-medium text-seafoam">{t.count}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
 
-        {groups.map((g) => (
-          <section key={g.cat} className="mb-8">
-            <div className="flex items-center gap-3 mb-3">
-              <span className="w-1.5 h-4" style={{ background: CATEGORY_ACCENT[g.cat], borderRadius: '1px' }} />
-              <h2
-                className="text-[11px] font-semibold uppercase tracking-[0.2em]"
-                style={{ color: 'var(--color-mist)' }}
-              >
-                {CATEGORY_LABELS[g.cat]}
-              </h2>
-              <span className="text-[10px]" style={{ color: 'var(--color-fog)', fontFamily: 'var(--font-data)' }}>
-                {g.items.length}
+          <section aria-label="Principles" className={selectedId ? 'hidden lg:block' : ''}>
+            <div className="mb-2 flex items-baseline justify-between">
+              <h2 className="display text-[34px]">Principles</h2>
+              <span className="font-data text-[12px] font-medium text-seafoam">
+                {filtered.length} {filtered.length === 1 ? 'principle' : 'principles'}
               </span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {g.items.map((p) => (
-                <PrincipleCard
-                  key={p.id}
-                  principle={p}
-                  accent={CATEGORY_ACCENT[p.category]}
-                  revealed={studyMode || !!discovered[p.id]}
-                  discovered={!!discovered[p.id]}
-                  open={expanded === p.id}
-                  onToggle={() => setExpanded((cur) => (cur === p.id ? null : p.id))}
-                />
-              ))}
-            </div>
+            {filtered.length === 0 ? (
+              <p className="rounded-[8px] border border-[#CCD6C3] bg-card p-5 text-[14px] leading-relaxed text-fog">
+                {query.trim()
+                  ? `No principles match “${query.trim()}”.`
+                  : 'Nothing discovered here yet. Play a few turns, or turn off “Discovered only”.'}
+              </p>
+            ) : (
+              <ul className="divide-y divide-[#CCD6C3] rounded-[8px] border border-[#CCD6C3] bg-card px-2.5">
+                {filtered.map((p) => {
+                  const active = reading?.id === p.id
+                  return (
+                    <li key={p.id}>
+                      <button
+                        onClick={() => open(p.id)}
+                        aria-current={active ? 'true' : undefined}
+                        className="group flex min-h-[67px] w-full items-center gap-2.5 py-2 text-left"
+                      >
+                        <span aria-hidden className="h-[35px] w-[5px] flex-shrink-0 rounded-[1px]" style={{ background: CATEGORY_ACCENT[p.category] }} />
+                        <span className="min-w-0 flex-1">
+                          <span className={`block text-[15px] font-semibold leading-snug group-hover:underline ${active ? 'text-seafoam' : ''}`}>{p.name}</span>
+                          <span className="font-data text-[11px] font-medium uppercase text-fog">{SURFACE_LABELS[p.surface]}</span>
+                        </span>
+                        <span className={`text-[12px] ${discovered[p.id] ? 'font-semibold text-seafoam' : 'text-fog'}`}>
+                          {discovered[p.id] ? 'Discovered' : 'Locked'}
+                        </span>
+                        <span aria-hidden className="text-[18px] text-seafoam">›</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
           </section>
-        ))}
 
-        <div className="flex justify-center mt-10">
-          <button
-            onClick={onBack}
-            className="py-3 px-8 font-medium text-xs tracking-[0.1em] uppercase transition-all"
-            style={{ border: '1px solid var(--color-rim)', color: 'var(--color-mist)', borderRadius: '3px', background: 'transparent', cursor: 'pointer' }}
-            onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--color-wire)'; e.currentTarget.style.color = 'var(--color-snow)' }}
-            onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--color-rim)'; e.currentTarget.style.color = 'var(--color-mist)' }}
+          <article
+            aria-label="Principle"
+            className={`${selectedId ? '' : 'hidden lg:block'} rounded-[8px] border border-[#CCD6C3] bg-card p-5 lg:sticky lg:top-4 lg:min-h-[480px] lg:p-6`}
           >
-            {backLabel}
-          </button>
+            <button onClick={() => open(null)} className="btn btn-outline btn-sm mb-5 lg:hidden">Back to all principles</button>
+            {reading && (
+              <Reader
+                principle={reading}
+                discovered={!!discovered[reading.id]}
+                revealed={isRevealed(reading)}
+                onStudy={() => setStudyMode(true)}
+                onBack={onBack}
+                backLabel={backLabel}
+              />
+            )}
+          </article>
         </div>
       </div>
     </div>
   )
 }
 
-function FilterChip({ label, active, accent, onClick }: { label: string; active: boolean; accent: string; onClick: () => void }) {
+function Toggle({ active, onClick, title, children }: { active: boolean; onClick: () => void; title?: string; children: ReactNode }) {
   return (
-    <button
-      onClick={onClick}
-      className="px-3 py-1.5 text-[11px] font-medium tracking-wide uppercase transition-all"
-      style={{
-        borderRadius: '999px',
-        border: `1px solid ${active ? accent : 'var(--color-rim)'}`,
-        background: active ? accent : 'transparent',
-        color: active ? 'var(--color-ink)' : 'var(--color-fog)',
-        fontFamily: 'var(--font-ui)',
-        cursor: 'pointer',
-      }}
-      onMouseEnter={(e) => { if (!active) e.currentTarget.style.color = 'var(--color-mist)' }}
-      onMouseLeave={(e) => { if (!active) e.currentTarget.style.color = 'var(--color-fog)' }}
-    >
-      {label}
+    <button onClick={onClick} aria-pressed={active} title={title} className={`btn btn-sm h-[46px] flex-1 sm:flex-none sm:px-6 ${active ? 'btn-dark' : 'btn-outline'}`}>
+      {active && <span aria-hidden>✓ </span>}{children}
     </button>
   )
 }
 
-function ToggleChip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider transition-colors"
-      style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: active ? 'var(--color-mist)' : 'var(--color-fog)' }}
-    >
-      <span
-        className="flex items-center justify-center"
-        style={{
-          width: '13px', height: '13px', borderRadius: '3px',
-          border: `1px solid ${active ? 'var(--color-gold)' : 'var(--color-wire)'}`,
-          background: active ? 'var(--color-gold)' : 'transparent',
-          color: 'var(--color-ink)', fontSize: '9px', fontWeight: 900,
-        }}
-      >
-        {active ? '✓' : ''}
-      </span>
-      {label}
-    </button>
-  )
-}
-
-function PrincipleCard({
-  principle: p,
-  accent,
-  revealed,
-  discovered,
-  open,
-  onToggle,
-}: {
+function Reader({ principle: p, discovered, revealed, onStudy, onBack, backLabel }: {
   principle: Principle
-  accent: string
-  revealed: boolean
   discovered: boolean
-  open: boolean
-  onToggle: () => void
+  revealed: boolean
+  onStudy: () => void
+  onBack: () => void
+  backLabel: string
 }) {
-  // Locked = not yet encountered in play and not in study mode. Show a teaser only.
-  if (!revealed) {
-    return (
-      <div
-        className="text-left p-3.5"
-        style={{
-          background: 'var(--color-paper)',
-          border: '1px dashed var(--color-rim)',
-          borderRadius: '5px',
-          opacity: 0.7,
-        }}
-        title="Encounter this principle in play to unlock it"
-      >
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="text-[13px] font-semibold leading-tight" style={{ color: 'var(--color-fog)' }}>
-            {p.name}
-          </h3>
-          <span className="flex-shrink-0 text-[11px]" aria-hidden>🔒</span>
-        </div>
-        <p className="text-[10px] mt-2 tracking-wider uppercase" style={{ color: 'var(--color-fog)' }}>
-          Locked · {SURFACE_LABELS[p.surface]} · reach it in play
-        </p>
-      </div>
-    )
-  }
-
   return (
-    <button
-      onClick={onToggle}
-      className="text-left p-3.5 transition-all"
-      style={{
-        background: 'var(--color-card)',
-        border: '1px solid var(--color-rim)',
-        borderLeft: `2px solid ${accent}`,
-        borderRadius: '5px',
-        cursor: 'pointer',
-      }}
-      onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--color-wire)'; e.currentTarget.style.borderLeftColor = accent }}
-      onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--color-rim)'; e.currentTarget.style.borderLeftColor = accent }}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="text-[13px] font-semibold leading-tight flex items-center gap-1.5" style={{ color: 'var(--color-snow)' }}>
-          {discovered && <span aria-hidden style={{ color: 'var(--color-seafoam)', fontSize: '10px' }}>✓</span>}
-          {p.name}
-        </h3>
-        <span
-          className="flex-shrink-0 text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5"
-          style={{
-            color: SURFACE_TINT[p.surface],
-            border: `1px solid ${SURFACE_TINT[p.surface]}`,
-            borderRadius: '3px',
-            opacity: 0.85,
-          }}
-        >
-          {SURFACE_LABELS[p.surface]}
-        </span>
+    <>
+      <div className="flex justify-between font-data text-[12px] font-medium text-seafoam">
+        <span>{CATEGORY_LABELS[p.category]}</span>
+        <span>{discovered ? 'Discovered' : 'Locked'}</span>
       </div>
+      <h2 className="display mt-3 text-[42px] lg:text-[50px]">{p.name}</h2>
 
-      <p className="text-[12px] leading-snug mt-1.5" style={{ color: 'var(--color-mist)' }}>
-        {p.oneLiner}
-      </p>
-
-      {open && (
-        <div className="mt-3 space-y-2.5">
-          <p className="text-[12px] leading-relaxed" style={{ color: 'var(--color-fog)' }}>
-            {p.detail}
-          </p>
-          <div className="pl-2.5" style={{ borderLeft: `2px solid ${accent}` }}>
-            <p className="text-[9px] font-bold uppercase tracking-wider mb-0.5" style={{ color: accent }}>
-              In the game
-            </p>
-            <p className="text-[11.5px] leading-snug" style={{ color: 'var(--color-mist)' }}>
-              {p.inGame}
-            </p>
+      {revealed ? (
+        <>
+          <p className="mt-5 text-[19px] font-semibold leading-snug">{p.oneLiner}</p>
+          <p className="mt-3 text-[16px] leading-relaxed text-mist">{p.detail}</p>
+          <div className="mt-6 rounded-[7px] border border-[#CBD7C2] bg-[#F8F4E9] p-4">
+            <div className="flex justify-between gap-3">
+              <span className="label-mono">In the game</span>
+              <span className="label-mono">{SURFACE_LABELS[p.surface]}</span>
+            </div>
+            <p className="mt-2 text-[15px] leading-relaxed">{p.inGame}</p>
           </div>
-          <p className="text-[10px]" style={{ color: 'var(--color-fog)', fontFamily: 'var(--font-data)' }}>
-            {p.sources.join(' · ')}
-          </p>
+          <p className="label-mono mt-6">Sources</p>
+          <p className="mt-1.5 text-[15px] leading-relaxed">{p.sources.join(', ')}</p>
+        </>
+      ) : (
+        <div className="mt-6 rounded-[7px] bg-paper p-4 lg:p-5">
+          <h3 className="display text-[34px]">Still to discover</h3>
+          <p className="label-mono mt-4">How to unlock it</p>
+          <p className="mt-1.5 text-[15px] leading-relaxed">{UNLOCK_HINT[p.surface]}</p>
+          <div className="mt-6 flex flex-wrap gap-2.5">
+            <button onClick={onStudy} className="btn btn-dark btn-sm">Turn on study mode</button>
+            <button onClick={onBack} className="btn btn-outline btn-sm">{backLabel}</button>
+          </div>
         </div>
       )}
-
-      {!open && (
-        <p className="text-[9px] mt-2 tracking-wider uppercase" style={{ color: 'var(--color-fog)' }}>
-          {p.sources[0]}{p.sources.length > 1 ? ` +${p.sources.length - 1}` : ''} · tap to expand
-        </p>
-      )}
-    </button>
+    </>
   )
 }

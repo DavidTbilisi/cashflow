@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect } from 'react'
 import { useDiscoveryStore } from '../../store/discoveryStore'
 import { useUIStore } from '../../store/uiStore'
-import { principleById, SURFACE_LABELS } from '../../domain/data/principles'
+import { principleById } from '../../domain/data/principles'
 
 /**
  * Bottom-left stack of "principle discovered" toasts. Each appears when a new
@@ -11,15 +11,15 @@ import { principleById, SURFACE_LABELS } from '../../domain/data/principles'
 export function PrincipleToast() {
   const queue = useDiscoveryStore((s) => s.toastQueue)
   const clearToast = useDiscoveryStore((s) => s.clearToast)
-  const setCodex = useUIStore((s) => s.setCodex)
+  const openCodex = useUIStore((s) => s.openCodex)
 
   const shown = queue.slice(0, 3) // cap visible; the rest stagger in as these clear
 
   return (
-    <div className="fixed left-3 bottom-3 z-50 flex flex-col gap-2" style={{ pointerEvents: 'none' }}>
+    <div className="fixed bottom-[72px] left-3 z-40 flex flex-col gap-2 md:bottom-3" style={{ pointerEvents: 'none' }}>
       <AnimatePresence>
         {shown.map((id) => (
-          <ToastItem key={id} id={id} onDone={() => clearToast(id)} onOpen={() => { clearToast(id); setCodex(true) }} />
+          <ToastItem key={id} id={id} compact={shown.length > 1} onDone={() => clearToast(id)} onOpen={() => { clearToast(id); openCodex(id) }} />
         ))}
       </AnimatePresence>
     </div>
@@ -29,7 +29,7 @@ export function PrincipleToast() {
 /** Toasts linger for 10s, then auto-dismiss (or close immediately via the ✕). */
 const TOAST_TTL_MS = 10_000
 
-function ToastItem({ id, onDone, onOpen }: { id: string; onDone: () => void; onOpen: () => void }) {
+function ToastItem({ id, compact, onDone, onOpen }: { id: string; /** Name only, so a stack stays small. */ compact: boolean; onDone: () => void; onOpen: () => void }) {
   const p = principleById(id)
   useEffect(() => {
     const t = setTimeout(onDone, TOAST_TTL_MS)
@@ -38,55 +38,21 @@ function ToastItem({ id, onDone, onOpen }: { id: string; onDone: () => void; onO
   if (!p) return null
   return (
     <motion.div
-      onClick={onOpen}
-      role="button"
-      tabIndex={0}
-      initial={{ opacity: 0, x: -36, scale: 0.96 }}
-      animate={{ opacity: 1, x: 0, scale: 1 }}
-      exit={{ opacity: 0, x: -36, scale: 0.96 }}
-      transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-      className="arcade-clip-sm text-left px-3 py-2 max-w-[280px]"
-      style={{
-        pointerEvents: 'auto',
-        background: 'var(--color-card)',
-        border: '1px solid var(--color-gold)',
-        boxShadow: '0 0 18px rgba(255,201,60,0.35), inset 0 0 10px rgba(255,201,60,0.08)',
-        cursor: 'pointer',
-      }}
+      initial={{ opacity: 0, x: -24 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -24 }}
+      transition={{ duration: 0.2 }}
+      className="flex w-[300px] items-start gap-2 rounded-[10px] bg-forest p-3.5 text-card shadow-[0_8px_24px_rgba(24,40,34,.22)]"
+      style={{ pointerEvents: 'auto' }}
     >
-      <div className="flex items-center gap-1.5 mb-0.5">
-        <span aria-hidden>📖</span>
-        <span className="text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: 'var(--color-gold)' }}>
-          Principle discovered
-        </span>
-        <span
-          className="ml-auto text-[8px] font-bold uppercase tracking-wider px-1 py-0.5"
-          style={{ color: 'var(--color-fog)', border: '1px solid var(--color-rim)', borderRadius: '2px' }}
-        >
-          {SURFACE_LABELS[p.surface]}
-        </span>
-        <button
-          onClick={(e) => { e.stopPropagation(); onDone() }}
-          aria-label="Dismiss"
-          title="Dismiss"
-          className="flex items-center justify-center transition-colors"
-          style={{
-            width: '16px', height: '16px', flexShrink: 0,
-            background: 'transparent', border: 'none', cursor: 'pointer',
-            color: 'var(--color-fog)', fontSize: '13px', lineHeight: 1,
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--color-snow)' }}
-          onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--color-fog)' }}
-        >
-          ✕
-        </button>
-      </div>
-      <p className="text-[13px] font-semibold leading-tight" style={{ color: 'var(--color-snow)', fontFamily: 'var(--font-ui)' }}>
-        {p.name}
-      </p>
-      <p className="text-[10.5px] leading-snug mt-0.5" style={{ color: 'var(--color-mist)' }}>
-        {p.oneLiner}
-      </p>
+      <button onClick={onOpen} className="min-w-0 flex-1 text-left">
+        <span className="label-mono block !text-lime">Principle discovered</span>
+        <span className="mt-1 block text-[15px] font-semibold leading-tight">{p.name}</span>
+        {!compact && <span className="mt-1 block text-[13px] leading-snug text-[#CFE0CF]">{p.oneLiner}</span>}
+      </button>
+      <button onClick={onDone} aria-label="Dismiss" title="Dismiss" className="-mr-1.5 -mt-1.5 h-8 w-8 flex-shrink-0 rounded-md text-[15px] hover:bg-pine">
+        ✕
+      </button>
     </motion.div>
   )
 }

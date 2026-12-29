@@ -183,11 +183,11 @@ export function Tooltip({
               background: 'var(--color-card)',
               color: 'var(--color-snow)',
               border: '1px solid var(--color-wire)',
-              borderRadius: '4px',
-              boxShadow: '0 8px 26px rgba(0,0,0,0.55)',
+              borderRadius: '10px',
+              boxShadow: '0 8px 26px rgba(24,40,34,0.18)',
               padding: '9px 11px',
               fontFamily: 'var(--font-ui)',
-              fontSize: '12px',
+              fontSize: '13px',
               lineHeight: 1.45,
             }}
           >

@@ -194,6 +194,8 @@ export interface PlayerState {
   finances: FinancialStatement
   anchors: AnchorStatus[]
   turnsStuckInRatRace: number
+  /** Bankrupt or gone: their turns are skipped while the others play on. */
+  out?: boolean
   positiveCashFlowTurns: number  // for 'scale' anchor — needs 3 consecutive turns
   bankruptcyCount: number
   handCards: Card[]

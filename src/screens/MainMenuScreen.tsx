@@ -3,13 +3,16 @@ import { loadGame } from '../utils/persistence'
 
 interface Props {
   onNewGame: () => void
+  onOnline: () => void
+  /** Set when this device was hosting an online game that can be opened again. */
+  onReopenRoom?: () => void
   onContinue: () => void
   onTutorial: () => void
   onHowToPlay: () => void
   onCodex: () => void
 }
 
-export function MainMenuScreen({ onNewGame, onContinue, onTutorial, onHowToPlay, onCodex }: Props) {
+export function MainMenuScreen({ onNewGame, onOnline, onReopenRoom, onContinue, onTutorial, onHowToPlay, onCodex }: Props) {
   const hasSave = !!loadGame()
 
   return (
@@ -21,8 +24,10 @@ export function MainMenuScreen({ onNewGame, onContinue, onTutorial, onHowToPlay,
         </p>
 
         <div className="mt-9 flex max-w-[340px] flex-col gap-2.5">
+          {onReopenRoom && <button onClick={onReopenRoom} className="btn btn-dark w-full">Reopen your online room</button>}
           {hasSave && <button onClick={onContinue} className="btn btn-primary w-full">Continue your game</button>}
           <button onClick={onNewGame} className={`btn w-full ${hasSave ? 'btn-outline' : 'btn-primary'}`}>New game</button>
+          <button onClick={onOnline} className="btn btn-outline w-full">Play online with friends</button>
           <button onClick={onTutorial} className="btn btn-outline w-full">Play the tutorial</button>
         </div>
 

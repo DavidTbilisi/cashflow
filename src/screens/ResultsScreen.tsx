@@ -1,3 +1,4 @@
+import { useRoomStore } from '../online/roomStore'
 import { useGameStore } from '../store/gameStore'
 import { computeSummary } from '../domain/services/financialCalc'
 import { PlayerAvatar } from '../components/players/PlayerAvatar'
@@ -14,9 +15,15 @@ export function ResultsScreen({ onPlayAgain }: Props) {
   const game = useGameStore((s) => s.game)
   const reset = useGameStore((s) => s.resetGame)
 
+  const role = useRoomStore((s) => s.role)
+  const hostName = useRoomStore((s) => s.seats.find((p) => p.isHost)?.name)
+  const playAgain = useRoomStore((s) => s.playAgain)
+  const leave = useRoomStore((s) => s.leave)
+
   if (!game) return null
 
   const winner = game.winnerId ? game.players.find((p) => p.id === game.winnerId) : null
+  const lastStanding = game.players.length > 1 && game.players.filter((p) => !p.out).length === 1
   const isWin = game.status === 'completed_win'
 
   const handlePlayAgain = () => {
@@ -30,7 +37,7 @@ export function ResultsScreen({ onPlayAgain }: Props) {
   return (
     <div className="min-h-dvh bg-ink">
       <div className="mx-auto max-w-[900px] px-4 py-10 lg:py-16">
-        <h1 className="display text-[52px] lg:text-[76px]">{isWin ? 'Financial freedom' : 'Game over'}</h1>
+        <h1 className="display text-[52px] lg:text-[76px]">{isWin ? (lastStanding ? 'Last one standing' : 'Financial freedom') : 'Game over'}</h1>
         <p className="mt-2 text-[17px] text-mist">
           {isWin ? `${winner?.name ?? 'A player'} won the game.` : game.failureReason}
         </p>
@@ -62,7 +69,12 @@ export function ResultsScreen({ onPlayAgain }: Props) {
           })}
         </div>
 
-        <button onClick={handlePlayAgain} className="btn btn-primary mt-7 min-w-[200px]">Play again</button>
+        <div className="mt-7 flex flex-wrap items-center gap-3">
+          {role === null && <button onClick={handlePlayAgain} className="btn btn-primary min-w-[200px]">Play again</button>}
+          {role === 'host' && <button onClick={playAgain} className="btn btn-primary min-w-[200px]">Play again together</button>}
+          {role === 'guest' && <p className="text-[15px] font-medium">{hostName} can start another game with everyone.</p>}
+          {role !== null && <button onClick={leave} className="btn btn-outline">{role === 'host' ? 'Close the room' : 'Leave the room'}</button>}
+        </div>
       </div>
     </div>
   )

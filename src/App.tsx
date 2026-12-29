@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MainMenuScreen } from './screens/MainMenuScreen'
 import { LobbyScreen } from './screens/LobbyScreen'
+import { OnlineScreen } from './screens/OnlineScreen'
 import { GameScreen } from './screens/GameScreen'
 import { ResultsScreen } from './screens/ResultsScreen'
 import { HowToPlayScreen } from './screens/HowToPlayScreen'
@@ -10,13 +11,33 @@ import { useTutorialStore } from './store/tutorialStore'
 import { STARTING_PROFILES } from './domain/data/startingProfiles'
 import { DREAMS } from './domain/data/fastTrack'
 import { loadGame } from './utils/persistence'
+import { randomSeed } from './utils/randomSeed'
+import { initDice } from './domain/services/diceService'
+import { readCode } from './online/protocol'
+import { savedRoom, useRoomStore } from './online/roomStore'
 
-type Screen = 'menu' | 'lobby' | 'game' | 'results' | 'howto' | 'codex'
+type Screen = 'menu' | 'lobby' | 'online' | 'game' | 'results' | 'howto' | 'codex'
+
+/** The room code when the page was opened from an invite link. */
+const invitedTo = () => (location.search.includes('room=') ? readCode(location.search) : null)
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('menu')
+  const [screen, setScreen] = useState<Screen>(() => (invitedTo() ? 'online' : 'menu'))
+  const [invited, setInvited] = useState(invitedTo)
   const initGame = useGameStore((s) => s.initGame)
   const gameStatus = useGameStore((s) => s.game?.status)
+
+  const room = useRoomStore((s) => s.role && s.phase)
+  const reopenRoom = useRoomStore((s) => s.reopenRoom)
+
+  // An online room decides between the waiting room and the table for everyone in it.
+  if (room === 'playing' && gameStatus === 'in_progress' && screen === 'online') setScreen('game')
+  if (room === 'lobby' && (screen === 'game' || screen === 'results')) setScreen('online')
+  // Left the room, or the host closed it: the online page says why.
+  if (!room && !gameStatus && (screen === 'game' || screen === 'results')) {
+    setInvited(null)
+    setScreen('online')
+  }
 
   // Auto-navigate to results when game ends
   if ((gameStatus === 'completed_win' || gameStatus === 'completed_fail') && screen === 'game') {
@@ -27,6 +48,7 @@ export default function App() {
   const handleContinue = () => {
     const saved = loadGame()
     if (saved) {
+      initDice(randomSeed()) // the dice don't pick up where they were, so don't replay old rolls
       useGameStore.setState({ game: saved })
       setScreen('game')
     }
@@ -35,6 +57,11 @@ export default function App() {
   const handleNewGame = () => {
     useTutorialStore.getState().skip()
     setScreen('lobby')
+  }
+
+  const handleOnline = () => {
+    useTutorialStore.getState().skip()
+    setScreen('online')
   }
 
   const handleStartTutorial = () => {
@@ -49,6 +76,8 @@ export default function App() {
       {screen === 'menu' && (
         <MainMenuScreen
           onNewGame={handleNewGame}
+          onOnline={handleOnline}
+          onReopenRoom={savedRoom() ? () => { handleOnline(); void reopenRoom() } : undefined}
           onContinue={handleContinue}
           onTutorial={handleStartTutorial}
           onHowToPlay={() => setScreen('howto')}
@@ -61,6 +90,9 @@ export default function App() {
       {screen === 'codex' && <CodexScreen onBack={() => setScreen('menu')} />}
       {screen === 'lobby' && (
         <LobbyScreen onStart={() => setScreen('game')} onBack={() => setScreen('menu')} />
+      )}
+      {screen === 'online' && (
+        <OnlineScreen invited={invited} onBack={() => { setInvited(null); history.replaceState(null, '', location.pathname); setScreen('menu') }} />
       )}
       {screen === 'game' && <GameScreen />}
       {screen === 'results' && (

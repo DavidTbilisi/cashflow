@@ -4,6 +4,7 @@ import { computeSummary } from '../../domain/services/financialCalc'
 import { formatCurrency } from '../../utils/currency'
 import { valueColor } from '../../utils/colors'
 import { useGameStore } from '../../store/gameStore'
+import { useTurn } from '../../online/useTurn'
 import { useUIStore } from '../../store/uiStore'
 import { AnchorProgressBar } from '../progress/AnchorProgressBar'
 import { ChartsDashboard } from '../charts/ChartsDashboard'
@@ -15,9 +16,10 @@ import { SocialGauge } from './SocialGauge'
 export function FinancialSheet() {
   const game = useGameStore((s) => s.game)
   const setGameView = useUIStore((s) => s.setGameView)
+  const { me } = useTurn()
   if (!game) return null
 
-  const player = game.players[game.currentPlayerIndex]
+  const player = game.players[me]
   const s = computeSummary(player.finances)
   const signed = (n: number) => `${n > 0 ? '+' : ''}${formatCurrency(n)}`
 
@@ -205,6 +207,7 @@ function Fact({ label, value, color }: { label: string; value: string; color?: s
 function Debts({ player }: { player: PlayerState }) {
   const payOffDebt = useGameStore((st) => st.payOffDebt)
   const takeLoan = useGameStore((st) => st.takeLoan)
+  const { canAct } = useTurn()
   const { liabilities, cashBalance } = player.finances
   return (
     <SheetCard title="Debts" info={TERM_INFO.liabilities}>
@@ -222,7 +225,7 @@ function Debts({ player }: { player: PlayerState }) {
                   {l.monthlyPayment > 0 && `, ${formatCurrency(l.monthlyPayment)}/mo`}
                 </p>
               </div>
-              {canPay && (
+              {canPay && canAct && (
                 <button onClick={() => payOffDebt(l.id, 1)} className="btn btn-outline btn-sm flex-shrink-0">
                   {isBankLoan ? 'Repay $1,000' : 'Pay off'}
                 </button>
@@ -234,9 +237,10 @@ function Debts({ player }: { player: PlayerState }) {
       {player.boardTrack !== 'fast_track' && (
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-rim pt-4">
           <p className="text-[13px] leading-snug text-fog">A bank loan costs $100 a month for every $1,000.</p>
-          <button onClick={() => takeLoan(1000)} className="btn btn-dark btn-sm flex-shrink-0">Borrow $1,000</button>
+          {canAct && <button onClick={() => takeLoan(1000)} className="btn btn-dark btn-sm flex-shrink-0">Borrow $1,000</button>}
         </div>
       )}
+      {!canAct && <p className="mt-3 text-[13px] font-medium text-fog">You can borrow and repay on your turn.</p>}
     </SheetCard>
   )
 }

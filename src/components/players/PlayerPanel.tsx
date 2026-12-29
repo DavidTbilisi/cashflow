@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useGameStore } from '../../store/gameStore'
 import { computeSummary } from '../../domain/services/financialCalc'
 import { canEnterFastTrack } from '../../domain/rules/winRules'
 import type { GameState, PlayerState } from '../../domain/entities/types'
 import { formatCurrency } from '../../utils/currency'
 import { valueColor } from '../../utils/colors'
+import { useTurn } from '../../online/useTurn'
 import { useShortcutBadge } from '../../hooks/useGameShortcuts'
 import { ESBIIndicator } from '../progress/ESBIIndicator'
 import { PassiveIncomeGauge } from '../financial/PassiveIncomeGauge'
@@ -16,8 +17,9 @@ const DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅']
 /** "Your position": who you are, what you hold and how far the Fast Track is. */
 export function PositionCard() {
   const game = useGameStore((s) => s.game)
+  const { me } = useTurn()
   if (!game) return null
-  const player = game.players[game.currentPlayerIndex]
+  const player = game.players[me]
   const summary = computeSummary(player.finances)
 
   return (
@@ -93,6 +95,12 @@ export function TurnCard() {
   const dispatch = useGameStore((s) => s.dispatch)
   const rollDiceWith = useGameStore((s) => s.rollDiceWith)
   const moveToFastTrack = useGameStore((s) => s.moveToFastTrack)
+  const { online } = useTurn()
+  // Online, this card appears when play comes round to you. On a phone it's below the board: show it.
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (online) ref.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  }, [online])
   const primaryBadge = useShortcutBadge('primary')
   const fastTrackBadge = useShortcutBadge('fastTrack')
   if (!game) return null
@@ -147,10 +155,10 @@ export function TurnCard() {
   }
 
   return (
-    <section className="panel p-5 lg:p-6" aria-label="Turn action">
+    <section ref={ref} className="panel scroll-mb-4 p-5 lg:p-6" aria-label="Turn action">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <span className="pill">{game.players.length > 1 ? `${player.name}’s turn` : 'Your turn'}</span>
+          <span className="pill">{game.players.length > 1 && !online ? `${player.name}’s turn` : 'Your turn'}</span>
           <h2 className="display mt-3 text-[34px] lg:text-[39px]">{title}</h2>
         </div>
         {game.lastDiceRoll && phase !== 'idle' && (

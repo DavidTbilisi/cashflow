@@ -9,6 +9,11 @@ export function createRng(seed: number) {
   }
 }
 
+/** A seed for a new game, so no two games roll the same dice or deal the same cards. */
+export function randomSeed(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0]
+}
+
 export function rollDie(rng: () => number, faces = 6): number {
   return Math.floor(rng() * faces) + 1
 }

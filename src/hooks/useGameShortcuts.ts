@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef } from 'react'
 import { useGameStore } from '../store/gameStore'
+import { useTurn } from '../online/useTurn'
 import { useUIStore } from '../store/uiStore'
 import { buildActiveShortcuts, badgeFor, type ActiveShortcut, type ShortcutActions } from './gameShortcuts'
 
@@ -52,9 +53,10 @@ export function useShortcutEngine(): ActiveShortcut[] {
   // Game keys only work while the table is visible — Enter must never roll or buy
   // behind the Financial sheet or the Codex.
   const onTable = gameView === 'table'
+  const { canAct } = useTurn()
   const shortcuts = useMemo(
-    () => (onTable ? buildActiveShortcuts(game, modalOpen, actions) : []),
-    [onTable, game, modalOpen, actions],
+    () => (onTable && canAct ? buildActiveShortcuts(game, modalOpen, actions) : []),
+    [onTable, canAct, game, modalOpen, actions],
   )
 
   // The handler reads the latest list/help-state via refs so it installs once.

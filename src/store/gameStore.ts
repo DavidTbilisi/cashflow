@@ -31,6 +31,45 @@ import { saveGame } from '../utils/persistence'
 // to script deterministic landings, or by dev shortcuts.
 let _forcedDice: number[] | null = null
 
+/** Actions a player takes on their own turn. In an online room these go through the gate. */
+export const TURN_ACTIONS = [
+  'dispatch', 'negotiateDoodad', 'rollDiceWith', 'resolveCard', 'resolveNECST', 'chooseDeal',
+  'acceptCharity', 'declineCharity', 'sellMarketAsset', 'passMarket', 'buyPending',
+  'neutralizeDreamMarker', 'skipPending', 'takeLoan', 'payOffDebt', 'moveToFastTrack', 'borrowAndBuy',
+] as const
+export type TurnAction = (typeof TURN_ACTIONS)[number]
+const DEBUG_ACTIONS = ['debugSetDice', 'debugGiveMoney', 'debugForceTrack'] as const
+
+/** Decides whether an action runs here. Returns false when it is someone else's turn, or was sent to the host. */
+export type ActionGate = (name: TurnAction | (typeof DEBUG_ACTIONS)[number], args: unknown[]) => boolean
+let _gate: ActionGate | null = null
+
+/** Installed while an online room is open; null means everyone shares this device. */
+export function setActionGate(gate: ActionGate | null) {
+  _gate = gate
+}
+
+/** Run an action the host has already checked, past the gate. */
+export function runUngated(run: () => void) {
+  const gate = _gate
+  _gate = () => true
+  try { run() } finally { _gate = gate }
+}
+
+function gated(store: GameStore): GameStore {
+  const wrapped = { ...store } as unknown as Record<string, (...args: unknown[]) => void>
+  for (const name of [...TURN_ACTIONS, ...DEBUG_ACTIONS]) {
+    const run = wrapped[name]
+    wrapped[name] = (...args) => { if (!_gate || _gate(name, args)) run(...args) }
+  }
+  return wrapped as unknown as GameStore
+}
+
+/** Online rooms keep their own copy, so they never replace the game saved on this device. */
+function autosave(game: GameState) {
+  if (!_gate) saveGame(game)
+}
+
 interface GameStore {
   game: GameState | null
   initGame: (players: Array<{ name: string; color: string; profile: StartingProfile; dreamId?: string | null }>, seed?: number) => void
@@ -56,6 +95,10 @@ interface GameStore {
   /** Borrow the shortfall and purchase a deal card atomically — logged as one event.
    *  Cards that need the NECST test are refused: they borrow in resolveNECST, on a pass. */
   borrowAndBuy: (card: Card) => void
+  /** Move on without playing the current player's turn. */
+  skipTurn: () => void
+  /** Take a player out of the game; the others play on. */
+  removePlayer: (playerId: string) => void
   resetGame: () => void
   /** Force the result of the next dice roll (consumed once). Used by the tutorial. */
   forceNextDice: (values: number[]) => void
@@ -145,6 +188,45 @@ function appendHistory(state: GameState, playerId: string, point: PlayerHistoryP
 
 function setPlayer(state: GameState, idx: number, player: PlayerState): GameState {
   return { ...state, players: state.players.map((p, i) => (i === idx ? player : p)) }
+}
+
+/** Hand the turn to the next player still in the game. */
+function nextTurn(state: GameState): GameState {
+  const from = state.currentPlayerIndex
+  const count = state.players.length
+  let next = (from + 1) % count
+  while (state.players[next].out && next !== from) next = (next + 1) % count
+  return fresh({
+    ...state,
+    currentPlayerIndex: next,
+    currentTurnPhase: 'idle',
+    round: next <= from ? state.round + 1 : state.round,
+    turn: state.turn + 1,
+    lastDiceRoll: null,
+    activeCard: null,
+    pendingPurchase: null,
+    marketOffer: null,
+    doodadNegotiated: false,
+  })
+}
+
+/** Take a player out. If only one is left at a shared table, that player wins. */
+function dropPlayer(state: GameState, playerId: string, why: string): GameState {
+  const idx = state.players.findIndex((p) => p.id === playerId)
+  const player = state.players[idx]
+  const dropped = appendLog(setPlayer(state, idx, { ...player, out: true }), {
+    id: `log_${state.turn}_out_${playerId}`,
+    turn: state.turn,
+    round: state.round,
+    playerId,
+    playerName: player.name,
+    kind: 'note',
+    text: `${player.name} is out of the game. ${why}`,
+  })
+  const left = dropped.players.filter((p) => !p.out)
+  return left.length === 1
+    ? fresh({ ...dropped, status: 'completed_win', winnerId: left[0].id, currentTurnPhase: 'idle' })
+    : dropped
 }
 
 /** Move to the end-of-turn check, clearing any open prompts. */
@@ -345,7 +427,7 @@ function routeLanding(state: GameState, space: BoardSpace): GameState {
 }
 
 export const useGameStore = create<GameStore>()(
-  subscribeWithSelector((set, get) => ({
+  subscribeWithSelector((set, get) => gated({
     game: null,
 
     initGame: (players, seed = 12345) => {
@@ -399,8 +481,7 @@ export const useGameStore = create<GameStore>()(
             kind: 'note',
             text: `${player.name} skipped their turn (${player.skipTurns - 1} remaining)`,
           })
-          const next = (idx + 1) % skipped.players.length
-          set({ game: fresh({ ...skipped, currentPlayerIndex: next, round: next === 0 ? skipped.round + 1 : skipped.round, turn: skipped.turn + 1, currentTurnPhase: 'idle', lastDiceRoll: null }) })
+          set({ game: nextTurn(skipped) })
           return
         }
         const roll = _forcedDice ?? rollDice(diceCountFor(player))
@@ -497,29 +578,24 @@ export const useGameStore = create<GameStore>()(
         }
         state = appendHistory(state, acted.id, histPoint)
 
-        const result = evaluateWinConditions(state)
+        let result = evaluateWinConditions(state)
+        // At a shared table a bankrupt player drops out and the others play on.
+        while (result.status === 'fail' && state.players.length > 1) {
+          state = dropPlayer(state, result.loserId, result.reason)
+          if (state.status !== 'in_progress') { set({ game: state }); autosave(state); return }
+          result = evaluateWinConditions(state)
+        }
         if (result.status === 'win') {
           const done = fresh({ ...state, status: 'completed_win', winnerId: result.winnerId, currentTurnPhase: 'idle' })
-          set({ game: done }); saveGame(done); return
+          set({ game: done }); autosave(done); return
         }
         if (result.status === 'fail') {
           const done = fresh({ ...state, status: 'completed_fail', failureReason: result.reason, currentTurnPhase: 'idle' })
-          set({ game: done }); saveGame(done); return
+          set({ game: done }); autosave(done); return
         }
 
-        const next = (idx + 1) % state.players.length
-        const advanced = fresh({
-          ...state,
-          currentPlayerIndex: next,
-          currentTurnPhase: 'idle',
-          round: next === 0 ? state.round + 1 : state.round,
-          turn: state.turn + 1,
-          lastDiceRoll: null,
-          activeCard: null,
-          pendingPurchase: null,
-          marketOffer: null,
-        })
-        set({ game: advanced }); saveGame(advanced)
+        const advanced = nextTurn(state)
+        set({ game: advanced }); autosave(advanced)
         return
       }
     },
@@ -786,6 +862,33 @@ export const useGameStore = create<GameStore>()(
       }
       const updated: PlayerState = { ...player, freeTimeUnits: player.freeTimeUnits - DOODAD_NEGOTIATE_COST }
       set({ game: fresh(setPlayer({ ...game, activeCard: halved, doodadNegotiated: true }, idx, updated)) })
+    },
+
+    skipTurn: () => {
+      const { game } = get()
+      if (!game || game.status !== 'in_progress') return
+      const player = game.players[game.currentPlayerIndex]
+      set({
+        game: nextTurn(appendLog(game, {
+          id: `log_${game.turn}_away`,
+          turn: game.turn,
+          round: game.round,
+          playerId: player.id,
+          playerName: player.name,
+          kind: 'note',
+          text: `${player.name} was away, so their turn was skipped`,
+        })),
+      })
+    },
+
+    removePlayer: (playerId) => {
+      const { game } = get()
+      if (!game || game.status !== 'in_progress') return
+      const player = game.players.find((p) => p.id === playerId)
+      if (!player || player.out) return
+      const wasTheirTurn = game.players[game.currentPlayerIndex].id === playerId
+      const dropped = dropPlayer(game, playerId, 'They left.')
+      set({ game: wasTheirTurn && dropped.status === 'in_progress' ? nextTurn(dropped) : fresh(dropped) })
     },
 
     resetGame: () => set({ game: null }),

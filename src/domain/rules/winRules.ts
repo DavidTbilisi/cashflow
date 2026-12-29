@@ -23,6 +23,7 @@ export function canEnterFastTrack(player: PlayerState): boolean {
 
 export function evaluateWinConditions(state: GameState): WinResult {
   for (const player of state.players) {
+    if (player.out) continue
     const summary = computeSummary(player.finances)
     const onFastTrack = player.boardTrack === 'fast_track'
 

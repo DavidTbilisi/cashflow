@@ -2,14 +2,16 @@ import type { Link, Transport } from '../../online/transport'
 
 /** Rooms inside one process. Messages arrive at once, as JSON, like on a real line. */
 export function memoryTransport() {
-  const rooms = new Map<string, (link: Link) => void>()
-  const lines: { cut: () => void }[] = []
+  const rooms = new Map<string, { onLink: (link: Link) => void; onTaken: () => void }>()
+  const lines: { stop: () => void; cut: () => void }[] = []
 
   const pair = (): [Link, Link] => {
     const on = [{ msg: [] as ((m: unknown) => void)[], close: [] as (() => void)[] }, { msg: [] as ((m: unknown) => void)[], close: [] as (() => void)[] }]
     let open = true
-    const cut = () => { if (open) { open = false; on.forEach((s) => s.close.forEach((h) => h())) } }
-    lines.push({ cut })
+    let told = false
+    const stop = () => { open = false }
+    const cut = () => { stop(); if (!told) { told = true; on.forEach((s) => s.close.forEach((h) => h())) } }
+    lines.push({ stop, cut })
     const side = (i: 0 | 1): Link => ({
       send: (m) => { if (open) { const text = JSON.stringify(m); on[1 - i].msg.forEach((h) => h(JSON.parse(text))) } },
       close: cut,
@@ -20,18 +22,28 @@ export function memoryTransport() {
   }
 
   const transport: Transport = {
-    listen: async (code, onLink) => {
+    listen: async (code, onLink, onTaken) => {
       if (rooms.has(code)) throw 'taken'
-      rooms.set(code, onLink)
-      return { close: () => { rooms.delete(code) } }
+      const mine = { onLink, onTaken }
+      rooms.set(code, mine)
+      return { close: () => { if (rooms.get(code) === mine) rooms.delete(code) } }
     },
     connect: async (code) => {
-      const onLink = rooms.get(code)
-      if (!onLink) throw 'not_found'
+      const room = rooms.get(code)
+      if (!room) throw 'not_found'
       const [a, b] = pair()
-      onLink(a)
+      room.onLink(a)
       return b
     },
   }
-  return { transport, cutAll: () => lines.forEach((l) => l.cut()), rooms }
+  // Every line goes dead before anyone notices, so nobody can pass on the news.
+  const cutAll = () => { lines.forEach((l) => l.stop()); lines.forEach((l) => l.cut()) }
+  /** The host's device loses its connection. Returns what happens when it finds it again. */
+  const loseHost = (code: string) => {
+    const lost = rooms.get(code)!
+    rooms.delete(code)
+    cutAll()
+    return () => { if (rooms.has(code)) lost.onTaken(); else rooms.set(code, lost) }
+  }
+  return { transport, cutAll, loseHost, rooms }
 }

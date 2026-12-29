@@ -34,6 +34,8 @@ export default function App() {
   // An online room decides between the waiting room and the table for everyone in it.
   if (room === 'playing' && gameStatus === 'in_progress' && screen === 'online') setScreen('game')
   if (room === 'lobby' && (screen === 'game' || screen === 'results')) setScreen('online')
+  // Someone else has this player's seat, so there is no table to show.
+  if (room === 'playing' && !gameStatus && screen === 'game') setScreen('online')
   // Left the room, or the host closed it: the online page says why.
   if (!room && !gameStatus && (screen === 'game' || screen === 'results')) {
     setInvited(null)

@@ -18,7 +18,7 @@ export function ResultsScreen({ onPlayAgain }: Props) {
   const role = useRoomStore((s) => s.role)
   const hostName = useRoomStore((s) => s.seats.find((p) => p.isHost)?.name)
   const playAgain = useRoomStore((s) => s.playAgain)
-  const leave = useRoomStore((s) => s.leave)
+  const leave = useRoomStore((s) => (s.role === 'host' ? s.handOver : s.leave)) // the others can still play again
 
   if (!game) return null
 
@@ -73,7 +73,7 @@ export function ResultsScreen({ onPlayAgain }: Props) {
           {role === null && <button onClick={handlePlayAgain} className="btn btn-primary min-w-[200px]">Play again</button>}
           {role === 'host' && <button onClick={playAgain} className="btn btn-primary min-w-[200px]">Play again together</button>}
           {role === 'guest' && <p className="text-[15px] font-medium">{hostName} can start another game with everyone.</p>}
-          {role !== null && <button onClick={leave} className="btn btn-outline">{role === 'host' ? 'Close the room' : 'Leave the room'}</button>}
+          {role !== null && <button onClick={leave} className="btn btn-outline">Leave the room</button>}
         </div>
       </div>
     </div>

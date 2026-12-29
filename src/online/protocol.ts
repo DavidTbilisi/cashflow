@@ -4,9 +4,10 @@ import { TURN_ACTIONS } from '../store/gameStore'
 import { ALL_BOARD_SPACES } from '../domain/data/boardSpaces'
 import { STARTING_PROFILES } from '../domain/data/startingProfiles'
 import { DREAMS } from '../domain/data/fastTrack'
+import { pilesOf, rebuildDecks } from '../domain/services/cardService'
 
 /** Raise when messages change, so an out-of-date page asks for a refresh instead of misbehaving. */
-export const PROTOCOL = 1
+export const PROTOCOL = 2
 export const MAX_PLAYERS = 4
 
 /** What a player chooses about themselves. `job` is an index into STARTING_PROFILES. */
@@ -27,7 +28,7 @@ export type RoomPhase = 'lobby' | 'playing'
 export type RefusedReason = 'full' | 'version' | 'removed' | 'closed'
 
 export type GuestMessage =
-  | { t: 'hello'; v: number; token: string; profile: Profile }
+  | { t: 'hello'; v: number; token: string; profile: Profile; seat: string | null }
   | { t: 'claim'; seatId: string }
   | { t: 'profile'; profile: Profile }
   | { t: 'act'; rev: number; name: TurnAction; args: unknown[] }
@@ -38,18 +39,36 @@ export type HostMessage =
   | { t: 'room'; you: string | null; phase: RoomPhase; seats: Seat[] }
   | { t: 'game'; rev: number; game: SharedGame }
   | { t: 'refused'; reason: RefusedReason }
+  /** The host is leaving on purpose, and this guest is to open the room again. */
+  | { t: 'next' }
   | { t: 'ping' }
 
-/** The game as guests see it: the face-down decks and dice seed stay with the host. */
-export type SharedGame = Omit<GameState, 'boardSpaces' | 'drawDecks' | 'discardPiles' | 'rngSeed'>
+/**
+ * The game as guests see it: the face-down decks and dice seed stay with the host.
+ * `seen` lists the discarded cards, so a guest who takes over can rebuild the decks.
+ */
+export type SharedGame = Omit<GameState, 'boardSpaces' | 'drawDecks' | 'discardPiles' | 'rngSeed'> & { seen: string[] }
 
 export function shareGame(game: GameState): SharedGame {
-  const { boardSpaces: _b, drawDecks: _d, discardPiles: _p, rngSeed: _s, ...shared } = game
-  return shared
+  const { boardSpaces: _b, drawDecks: _d, discardPiles, rngSeed: _s, ...shared } = game
+  return { ...shared, seen: [...new Set(Object.values(discardPiles).flatMap((pile) => pile.map((c) => c.id)))] }
 }
 
-export function restoreGame(shared: SharedGame): GameState {
-  return { ...shared, boardSpaces: ALL_BOARD_SPACES, drawDecks: {}, discardPiles: {}, rngSeed: 0 }
+export function restoreGame({ seen, ...shared }: SharedGame): GameState {
+  return { ...shared, boardSpaces: ALL_BOARD_SPACES, drawDecks: {}, discardPiles: pilesOf(seen), rngSeed: 0 }
+}
+
+/** A guest's copy of the game, made complete enough to run it. */
+export function adoptGame(game: GameState, seed: number): GameState {
+  const seen = Object.values(game.discardPiles).flatMap((pile) => pile.map((c) => c.id))
+  if (game.activeCard) seen.push(game.activeCard.id)
+  return { ...game, drawDecks: rebuildDecks(seed, seen), rngSeed: seed }
+}
+
+/** Who hosts if the host goes, in order. Every device works out the same list. */
+export function nextHosts(seats: Seat[], game: GameState | null): Seat[] {
+  const out = (s: Seat) => Number(!!game?.players[seats.indexOf(s)]?.out)
+  return seats.filter((s) => s.connected && !s.isHost).sort((a, b) => out(a) - out(b))
 }
 
 // ── Room codes ───────────────────────────────────────────────────────────────

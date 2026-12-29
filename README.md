@@ -109,8 +109,10 @@ buyout sets your *CASHFLOW Day* income to 100× passive income.
 - **On one screen:** *New game*, then *Add a player* (up to four).
 - **Each on their own device:** *Play online with friends*, create a room and send the link.
   The browsers connect directly (WebRTC). PeerJS's free public server only introduces them.
-  The host's page runs the game, so it has to stay open; if it reloads, *Reopen your online
-  room* brings everyone back. The code is in `src/online/`.
+  The host's page runs the game. If the host leaves or drops out, the next player's page takes
+  over after about ten seconds, under the same room code; a host who comes back rejoins as a
+  player. If a host's page reloads, *Reopen your online room* brings everyone back. The code is
+  in `src/online/`.
 
 At a shared table a bankrupt player drops out and the others play on. The last one left wins.
 

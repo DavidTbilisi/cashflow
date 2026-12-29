@@ -4,7 +4,10 @@
    Redesign"). Token names describe roles and predate this theme: `ink` is the
    page surface and the text on filled dark buttons, `snow` is primary text.
    ═══════════════════════════════════════════════════════════════════════════ */
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Instrument+Serif&family=Inter:wght@400;500;600;700&display=swap');
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";
 @import "tailwindcss";
 
 @theme {
@@ -16,6 +19,13 @@
   --color-wire:  #A9B69C;  /* stronger borders */
   --color-sage:  #E4EADB;  /* highlighted panel */
   --color-track: #E1E3D2;  /* gauge track */
+  --color-page:  #F8F4E9;  /* reading pages: Codex, practice, financial sheet */
+  --color-line:  #CCD6C3;  /* borders on reading pages */
+  --color-mint:  #E1EBD6;  /* selected topic, practice panels */
+  --color-mint-line: #B4C6AA;
+  --color-hover: #E9E6CF;
+  --color-blush: #F3DED0;  /* warning panel */
+  --color-sand:  #EFE3C8;  /* behind the illustration while it loads */
 
   /* ── Text ───────────────────────────────────────────────────────────────── */
   --color-snow:  #182822;  /* primary */
@@ -26,6 +36,11 @@
   --color-forest: #173B30;
   --color-pine:   #174C38;
   --color-lime:   #D9F483;
+  /* Forest panels and lime fills look the same in both themes, so their text does too. */
+  --color-on-forest:     #FFFCF4;
+  --color-on-forest-dim: #CFE0CF;
+  --color-on-lime:       #182822;
+  --color-grass:         #537753;
 
   /* ── Semantic ───────────────────────────────────────────────────────────── */
   --color-seafoam: #235C45;  /* positive money / success */
@@ -35,12 +50,83 @@
   --color-honey:   #86651F;  /* gauge mid-range */
   --color-iris:    #66568A;  /* systems / special cards */
   --color-neon:    #7D3F58;  /* dreams / charity */
+  --color-clay:    #A76148;  /* expenses in charts */
 
   /* ── Typography ─────────────────────────────────────────────────────────── */
   --font-display: 'Instrument Serif', Georgia, serif;
-  --font-ui:      'Inter', system-ui, sans-serif;
+  --font-ui:      'Inter Variable', system-ui, sans-serif;
   --font-data:    'IBM Plex Mono', ui-monospace, monospace;
 }
+
+/* Board colors, one pair per kind of space. */
+:root {
+  color-scheme: light;
+  --tile-paycheck: #F4E4B8;     --tile-paycheck-text: #7A5425;
+  --tile-opportunity: #E2EAD7;  --tile-opportunity-text: #345847;
+  --tile-expense: #F3DED0;      --tile-expense-text: #89402C;
+  --tile-market: #DEE6EC;       --tile-market-text: #394E67;
+  --tile-anchor: #FFFCF4;       --tile-anchor-text: #4A5A50;
+  --tile-cards: #E6E0EE;        --tile-cards-text: #5A4A78;
+  --tile-giving: #F0DEE4;       --tile-giving-text: #7D3F58;
+  --tile-gateway: #D9F483;      --tile-gateway-text: #173B30;
+  --tile-edge: #879281;
+  --tile-here-edge: #0E3428;
+  --tile-travelled: #537C51;
+  --board-ring: #B8BFAB;
+  --board-edge: #7A8C78;
+  --pill: #EDF1E1;
+}
+
+/* ═══ Dark theme ══════════════════════════════════════════════════════════
+   The same roles after dark. Pine, seafoam and flame turn light here, so text on
+   them uses `card`, which turns dark. src/theme.ts sets the attribute. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-ink:   #101A16;
+  --color-paper: #16231E;
+  --color-card:  #1A2923;
+  --color-rim:   #2D3E36;
+  --color-wire:  #506759;
+  --color-sage:  #263D32;
+  --color-track: #2F4138;
+  --color-page:  #101A16;
+  --color-line:  #33463C;
+  --color-mint:  #21372C;
+  --color-mint-line: #3F5A4B;
+  --color-hover: #22332B;
+  --color-blush: #43281F;
+  --color-sand:  #22332B;
+
+  --color-snow:  #EEF2E6;
+  --color-mist:  #C5D0C6;
+  --color-fog:   #A0B0A5;
+
+  --color-forest:  #1F4738;
+  --color-pine:    #A6DFBE;
+  --color-seafoam: #8FD0AC;
+  --color-flame:   #EE9C84;
+  --color-azure:   #A3BDD9;
+  --color-gold:    #E0B878;
+  --color-honey:   #D9B65C;
+  --color-iris:    #BBABE0;
+  --color-neon:    #E3A3BD;
+  --color-clay:    #DB9076;
+
+  --tile-paycheck: #4A3C1C;     --tile-paycheck-text: #F0CF8A;
+  --tile-opportunity: #264034;  --tile-opportunity-text: #A9D3B8;
+  --tile-expense: #4C2B21;      --tile-expense-text: #F0AE97;
+  --tile-market: #273A4D;       --tile-market-text: #AFC8E2;
+  --tile-anchor: #2B3933;       --tile-anchor-text: #C2CEC5;
+  --tile-cards: #392F50;        --tile-cards-text: #C9BBEC;
+  --tile-giving: #482A38;       --tile-giving-text: #EAB0C7;
+  --tile-edge: #566B5E;
+  --tile-here-edge: #EEF2E6;
+  --tile-travelled: #8FD0AC;
+  --board-ring: #0C1411;
+  --board-edge: #3F5348;
+  --pill: #263D32;
+}
+:root[data-theme='dark'] .art { filter: brightness(.78) saturate(.9); }
 
 * { box-sizing: border-box; }
 
@@ -57,7 +143,7 @@ button { cursor: pointer; font-family: inherit; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--color-pine); outline-offset: 2px; }
 
-::selection { background: var(--color-lime); color: var(--color-snow); }
+::selection { background: var(--color-lime); color: var(--color-on-lime); }
 * { scrollbar-width: thin; scrollbar-color: var(--color-wire) transparent; }
 
 /* ═══ Shared pieces ═══════════════════════════════════════════════════════ */
@@ -93,7 +179,7 @@ button:disabled { cursor: not-allowed; }
     font-weight: 500;
     font-size: 11px;
     text-transform: uppercase;
-    background: #EDF1E1;
+    background: var(--pill);
     color: var(--color-seafoam);
   }
 
@@ -112,7 +198,7 @@ button:disabled { cursor: not-allowed; }
     transition: background-color .15s, border-color .15s, transform .1s;
   }
   .btn:active:not(:disabled) { transform: scale(.985); }
-  .btn-primary { background: var(--color-lime); color: var(--color-snow); }
+  .btn-primary { background: var(--color-lime); color: var(--color-on-lime); }
   .btn-primary:hover:not(:disabled) { background: #CDEB6C; }
   .btn-primary:disabled { background: var(--color-track); color: var(--color-fog); }
   .btn-dark { background: var(--color-seafoam); color: var(--color-card); }
@@ -141,8 +227,8 @@ button:disabled { cursor: not-allowed; }
   display: grid;
   gap: 4px;
   padding: 8px;
-  background: #B8BFAB;
-  border: 1px solid #7A8C78;
+  background: var(--board-ring);
+  border: 1px solid var(--board-edge);
   border-radius: 15px;
   grid-template-columns: repeat(var(--ncols), minmax(0, 1fr));
   grid-template-rows: repeat(var(--nrows), minmax(30px, 1fr));

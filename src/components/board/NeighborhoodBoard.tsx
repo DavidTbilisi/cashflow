@@ -9,14 +9,14 @@ import { PlayerAvatar } from '../players/PlayerAvatar'
 type TileKind = 'paycheck' | 'opportunity' | 'market' | 'expense' | 'giving' | 'anchor' | 'cards' | 'gateway'
 
 const KIND_STYLE: Record<TileKind, { bg: string; fg: string; glyph: string; legend: string }> = {
-  paycheck:    { bg: '#F4E4B8', fg: '#7A5425', glyph: '$', legend: 'Paycheck' },
-  opportunity: { bg: '#E2EAD7', fg: '#345847', glyph: '◇', legend: 'Opportunity' },
-  expense:     { bg: '#F3DED0', fg: '#89402C', glyph: '−', legend: 'Expense' },
-  market:      { bg: '#DEE6EC', fg: '#394E67', glyph: '↗', legend: 'Market' },
-  anchor:      { bg: '#FFFCF4', fg: '#4A5A50', glyph: '⚓\uFE0E', legend: 'Anchor' },
-  cards:       { bg: '#E6E0EE', fg: '#5A4A78', glyph: '✦', legend: 'Card' },
-  giving:      { bg: '#F0DEE4', fg: '#7D3F58', glyph: '♡', legend: 'Charity' },
-  gateway:     { bg: '#D9F483', fg: '#173B30', glyph: '»', legend: 'Fast Track' },
+  paycheck:    { bg: 'var(--tile-paycheck)', fg: 'var(--tile-paycheck-text)', glyph: '$', legend: 'Paycheck' },
+  opportunity: { bg: 'var(--tile-opportunity)', fg: 'var(--tile-opportunity-text)', glyph: '◇', legend: 'Opportunity' },
+  expense:     { bg: 'var(--tile-expense)', fg: 'var(--tile-expense-text)', glyph: '−', legend: 'Expense' },
+  market:      { bg: 'var(--tile-market)', fg: 'var(--tile-market-text)', glyph: '↗', legend: 'Market' },
+  anchor:      { bg: 'var(--tile-anchor)', fg: 'var(--tile-anchor-text)', glyph: '⚓\uFE0E', legend: 'Anchor' },
+  cards:       { bg: 'var(--tile-cards)', fg: 'var(--tile-cards-text)', glyph: '✦', legend: 'Card' },
+  giving:      { bg: 'var(--tile-giving)', fg: 'var(--tile-giving-text)', glyph: '♡', legend: 'Charity' },
+  gateway:     { bg: 'var(--tile-gateway)', fg: 'var(--tile-gateway-text)', glyph: '»', legend: 'Fast Track' },
 }
 
 const SPACE_KIND: Record<SpaceType, TileKind> = {
@@ -104,13 +104,13 @@ export function NeighborhoodBoard() {
           )
         })}
 
-        <div className="board-center relative m-1 overflow-hidden rounded-[10px] bg-[#efe3c8]">
+        <div className="board-center relative m-1 overflow-hidden rounded-[10px] bg-sand">
           <img
             src={neighborhood}
             alt="Illustrated neighborhood with a corner shop, market stalls, a workshop and houses"
-            className="absolute inset-0 h-full w-full object-cover"
+            className="art absolute inset-0 h-full w-full object-cover"
           />
-          <div className="absolute bottom-2.5 left-2.5 max-w-[calc(100%-20px)] rounded-[10px] bg-forest px-3 py-2 text-card md:bottom-3.5 md:left-3.5 md:px-4 md:py-2.5">
+          <div className="absolute bottom-2.5 left-2.5 max-w-[calc(100%-20px)] rounded-[10px] bg-forest px-3 py-2 text-on-forest md:bottom-3.5 md:left-3.5 md:px-4 md:py-2.5">
             <p className="label-mono !text-[10px] !text-lime">{onRatRace ? 'Fast Track' : 'How to win'}</p>
             <p className="text-[12px] leading-snug md:text-[13px]">
               {onRatRace ? 'Cover your expenses with passive income' : 'Buy your Dream, or reach your Cashflow Day goal'}
@@ -129,7 +129,7 @@ export function NeighborhoodBoard() {
             <li key={k} className="flex items-center gap-1.5">
               <span
                 aria-hidden
-                className="inline-flex h-4 w-4 items-center justify-center rounded-[3px] border border-[#879281] text-[10px] leading-none"
+                className="inline-flex h-4 w-4 items-center justify-center rounded-[3px] border border-(--tile-edge) text-[10px] leading-none"
                 style={{ background: KIND_STYLE[k].bg, color: KIND_STYLE[k].fg }}
               >
                 {KIND_STYLE[k].glyph}
@@ -165,7 +165,7 @@ function Tile({
         ...style,
         background: active ? 'var(--color-pine)' : kind.bg,
         color: active ? 'var(--color-card)' : kind.fg,
-        boxShadow: active ? 'inset 0 0 0 1.5px #0E3428' : travelled ? 'inset 0 0 0 2px #537C51' : 'inset 0 0 0 .65px #879281',
+        boxShadow: active ? 'inset 0 0 0 1.5px var(--tile-here-edge)' : travelled ? 'inset 0 0 0 2px var(--tile-travelled)' : 'inset 0 0 0 .65px var(--tile-edge)',
       }}
     >
       <span className="flex items-center justify-between font-data text-[10px] font-medium leading-none">
@@ -173,14 +173,14 @@ function Tile({
         <span aria-hidden>{kind.glyph}</span>
       </span>
       <span
-        className={`board-tile-label line-clamp-2 font-medium leading-[1.1] ${active ? 'text-card' : 'text-snow'}`}
+        className={`board-tile-label line-clamp-2 font-medium leading-[1.1] ${active ? 'text-card' : space.type === 'fast_track_entry' ? 'text-on-lime' : 'text-snow'}`}
       >
         {label}
       </span>
       {pawns.length > 0 && (
-        <span className="absolute bottom-[2px] right-[2px] flex origin-bottom-right scale-[.8] md:right-[3px] md:scale-100 md:bottom-auto md:top-1/2 md:-translate-y-[70%]">
+        <span className="absolute bottom-[2px] right-[2px] flex origin-bottom-right scale-[.8] md:right-[3px] md:scale-100 md:bottom-auto md:top-1/2 md:-translate-y-1/2">
           {pawns.map((p, i) => (
-            <span key={p.id} style={{ marginLeft: i ? -4 : 0 }} className="rounded-full ring-1 ring-card">
+            <span key={p.id} style={{ marginLeft: i ? -4 : 0 }} className="flex rounded-full ring-1 ring-card">
               <PlayerAvatar player={p} size={pawns.length > 1 ? 15 : 17} active={p.id === currentId} />
             </span>
           ))}

@@ -1,5 +1,7 @@
 import neighborhood from '../assets/neighborhood.webp'
 import { loadGame } from '../utils/persistence'
+import { usePwaStore } from '../pwa'
+import { useThemeStore } from '../theme'
 
 interface Props {
   onNewGame: () => void
@@ -14,6 +16,8 @@ interface Props {
 
 export function MainMenuScreen({ onNewGame, onOnline, onReopenRoom, onContinue, onTutorial, onHowToPlay, onCodex }: Props) {
   const hasSave = !!loadGame()
+  const { dark, toggle } = useThemeStore()
+  const { install, promptInstall } = usePwaStore()
 
   return (
     <div className="grid min-h-dvh bg-ink lg:grid-cols-[minmax(420px,5fr)_7fr]">
@@ -31,17 +35,22 @@ export function MainMenuScreen({ onNewGame, onOnline, onReopenRoom, onContinue, 
           <button onClick={onTutorial} className="btn btn-outline w-full">Play the tutorial</button>
         </div>
 
-        <div className="mt-6 flex gap-6 text-[15px] font-semibold text-seafoam">
+        <div className="mt-6 flex flex-wrap gap-x-6 text-[15px] font-semibold text-seafoam">
           <button onClick={onHowToPlay} className="min-h-[44px] underline decoration-wire underline-offset-4 hover:decoration-seafoam">How to play</button>
           <button onClick={onCodex} className="min-h-[44px] underline decoration-wire underline-offset-4 hover:decoration-seafoam">Wealth Codex</button>
+          <button onClick={toggle} className="min-h-[44px] underline decoration-wire underline-offset-4 hover:decoration-seafoam">{dark ? 'Light mode' : 'Dark mode'}</button>
+          {install === 'prompt' && <button onClick={promptInstall} className="min-h-[44px] underline decoration-wire underline-offset-4 hover:decoration-seafoam">Install the app</button>}
         </div>
+        {install === 'ios' && (
+          <p className="mt-2 max-w-[340px] text-[14px] leading-relaxed text-fog">To install the game, open your browser’s Share menu and choose “Add to Home Screen”.</p>
+        )}
       </main>
 
       <div className="relative min-h-[240px] overflow-hidden lg:m-5 lg:rounded-[19px]">
         <img
           src={neighborhood}
           alt="Illustrated neighborhood with a corner shop, market stalls, a workshop and houses"
-          className="absolute inset-0 h-full w-full object-cover object-[45%_50%]"
+          className="art absolute inset-0 h-full w-full object-cover object-[45%_50%]"
         />
       </div>
     </div>

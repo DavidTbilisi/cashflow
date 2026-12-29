@@ -42,15 +42,15 @@ function ToastItem({ id, compact, onDone, onOpen }: { id: string; /** Name only,
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -24 }}
       transition={{ duration: 0.2 }}
-      className="flex w-[300px] items-start gap-2 rounded-[10px] bg-forest p-3.5 text-card shadow-[0_8px_24px_rgba(24,40,34,.22)]"
+      className="flex w-[300px] items-start gap-2 rounded-[10px] bg-forest p-3.5 text-on-forest shadow-[0_8px_24px_rgba(24,40,34,.22)]"
       style={{ pointerEvents: 'auto' }}
     >
       <button onClick={onOpen} className="min-w-0 flex-1 text-left">
         <span className="label-mono block !text-lime">Principle discovered</span>
         <span className="mt-1 block text-[15px] font-semibold leading-tight">{p.name}</span>
-        {!compact && <span className="mt-1 block text-[13px] leading-snug text-[#CFE0CF]">{p.oneLiner}</span>}
+        {!compact && <span className="mt-1 block text-[13px] leading-snug text-on-forest-dim">{p.oneLiner}</span>}
       </button>
-      <button onClick={onDone} aria-label="Dismiss" title="Dismiss" className="-mr-1.5 -mt-1.5 h-8 w-8 flex-shrink-0 rounded-md text-[15px] hover:bg-pine">
+      <button onClick={onDone} aria-label="Dismiss" title="Dismiss" className="-mr-1.5 -mt-1.5 h-8 w-8 flex-shrink-0 rounded-md text-[15px] hover:bg-white/10">
         ✕
       </button>
     </motion.div>

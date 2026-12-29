@@ -3,6 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="A board game about money: buy assets, cover your expenses with passive income and leave the Rat Race." />
+    <meta name="theme-color" content="#F5F2E9" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      // Before the first paint, so a dark page never flashes white. src/theme.ts takes over from here.
+      try {
+        var theme = localStorage.getItem('freedom_street_theme')
+        if (theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'
+      } catch (e) {}
+    </script>
     <title>Freedom Street</title>
   </head>
   <body>

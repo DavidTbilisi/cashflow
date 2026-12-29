@@ -12,10 +12,10 @@ export function ExpenseBreakdown({ player }: Props) {
       label: e.label,
       value: e.monthlyAmount,
       total: s.totalMonthlyExpenses,
-      color: '#A76148',
+      color: 'var(--color-clay)',
     })),
     ...(s.childExpense > 0
-      ? [{ label: 'Children', value: s.childExpense, total: s.totalMonthlyExpenses, color: '#A76148' }]
+      ? [{ label: 'Children', value: s.childExpense, total: s.totalMonthlyExpenses, color: 'var(--color-clay)' }]
       : []),
   ]
   return (

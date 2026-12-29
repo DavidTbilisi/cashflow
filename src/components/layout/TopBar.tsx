@@ -4,6 +4,7 @@ import { useUIStore, type GameView } from '../../store/uiStore'
 import { useDiscoveryStore, discoveredCount } from '../../store/discoveryStore'
 import { PRINCIPLES } from '../../domain/data/principles'
 import { gameTime } from '../../domain/rules/profitFirst'
+import { ThemeButton } from '../ui/ThemeButton'
 import { PlayerAvatar } from '../players/PlayerAvatar'
 
 const TABS: { view: GameView; label: string; short: string; icon: string }[] = [
@@ -35,9 +36,9 @@ export function TopBar({ onMenu }: { onMenu?: () => void }) {
 
   return (
     <header
-      className="flex h-16 flex-shrink-0 items-center justify-between gap-4 border-b border-rim bg-card px-4 lg:h-[76px] lg:px-[22px]"
+      className="flex h-16 flex-shrink-0 items-center justify-between gap-2 border-b border-rim bg-card px-4 md:gap-4 lg:h-[76px] lg:px-[22px]"
     >
-      <span className="display whitespace-nowrap text-[30px] lg:text-[42px]">Freedom Street</span>
+      <span className="display whitespace-nowrap text-[24px] md:text-[30px] lg:text-[42px]">Freedom Street</span>
 
       <nav aria-label="Game pages" className="hidden h-full items-stretch gap-5 whitespace-nowrap md:flex lg:gap-8">
         {TABS.map((t) => {
@@ -60,7 +61,7 @@ export function TopBar({ onMenu }: { onMenu?: () => void }) {
         })}
       </nav>
 
-      <div className="flex items-center gap-3 lg:gap-5">
+      <div className="flex items-center gap-2 md:gap-3 lg:gap-5">
         <span
           className="label-mono hidden text-right !text-fog xl:block"
           title={`Round ${game.round}. Each round is one month.`}
@@ -73,6 +74,7 @@ export function TopBar({ onMenu }: { onMenu?: () => void }) {
           <PlayerAvatar player={current} size={36} active />
           <span className="hidden max-w-[120px] truncate text-[15px] font-semibold lg:block">{current.name}</span>
         </span>
+        <ThemeButton />
         {onMenu && <button onClick={onMenu} className="btn btn-outline btn-sm whitespace-nowrap">Main menu</button>}
       </div>
     </header>

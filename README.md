@@ -116,6 +116,21 @@ buyout sets your *CASHFLOW Day* income to 100× passive income.
 
 At a shared table a bankrupt player drops out and the others play on. The last one left wins.
 
+### Installing it
+
+The game is an installable web app. On Android and computers, choose *Install the app* in the
+main menu (Chrome or Edge). On an iPhone or iPad, use the browser's Share menu, then *Add to
+Home Screen*. After the first visit it also opens and plays offline; only online rooms need a
+connection. A new version downloads in the background and waits for *Update now* in the menu, so
+it never interrupts a game. The setup is in `vite.config.ts` and `src/pwa.ts`. It runs only in
+builds: use `pnpm build` and `pnpm preview` to try it.
+
+### Dark mode
+
+The game follows the device's light or dark setting. *Dark mode* in the main menu, or the sun and
+moon button during a game, switches it on this device. The colors are named by role in
+`src/index.css`, with one palette for each theme.
+
 ### How to win
 
 - Buy your chosen **Dream** on the Fast Track, **or**

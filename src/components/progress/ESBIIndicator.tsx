@@ -11,6 +11,7 @@ interface Props {
 export function ESBIIndicator({ quadrant, size = 'sm' }: Props) {
   const color = QUADRANT_COLORS[quadrant]
   const label = QUADRANT_LABELS[quadrant]
+  const tint = (percent: number) => `color-mix(in srgb, ${color} ${percent}%, transparent)`
 
   if (size === 'lg') {
     return (
@@ -19,9 +20,9 @@ export function ESBIIndicator({ quadrant, size = 'sm' }: Props) {
           <span
             className="font-black text-xl px-2.5 py-0.5"
             style={{
-              background: color + '1E',
+              background: tint(12),
               color,
-              border: `1px solid ${color}44`,
+              border: `1px solid ${tint(27)}`,
               borderRadius: '3px',
             }}
           >
@@ -38,9 +39,9 @@ export function ESBIIndicator({ quadrant, size = 'sm' }: Props) {
       <span
         className="font-bold text-[11px] px-1.5 py-0.5"
         style={{
-          background: color + '1E',
+          background: tint(12),
           color,
-          border: `1px solid ${color}38`,
+          border: `1px solid ${tint(22)}`,
           borderRadius: '2px',
           cursor: 'help',
         }}

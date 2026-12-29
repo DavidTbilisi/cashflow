@@ -95,9 +95,9 @@ export function CodexScreen({ onBack, backLabel = 'Back to menu', focusId = null
   }
 
   return (
-    <div ref={scroller} className="h-screen overflow-y-auto bg-[#F8F4E9]">
+    <div ref={scroller} className="h-screen overflow-y-auto bg-page">
       <div className="mx-auto max-w-[1276px] px-4 pb-14 lg:px-6">
-        <header className="flex h-[71px] items-center justify-between gap-2 border-b border-[#CCD6C3]">
+        <header className="flex h-[71px] items-center justify-between gap-2 border-b border-line">
           <span className="display text-[22px] min-[360px]:whitespace-nowrap min-[360px]:text-[26px] sm:text-[34px] lg:text-[39px]">Freedom Street</span>
           <div className="flex gap-2">
             <button onClick={() => setPractice({ caseId: null })} className="btn btn-dark btn-sm">Practice</button>
@@ -113,17 +113,17 @@ export function CodexScreen({ onBack, backLabel = 'Back to menu', focusId = null
             </p>
           </div>
 
-          <div className="w-full rounded-[8px] bg-forest p-4 text-card sm:w-[310px]">
-            <p className="label-mono !text-[#CFE0CF]">Discovered</p>
+          <div className="w-full rounded-[8px] bg-forest p-4 text-on-forest sm:w-[310px]">
+            <p className="label-mono !text-on-forest-dim">Discovered</p>
             <div className="flex min-h-[52px] items-center justify-between gap-3">
-              <span className="display text-[44px] !text-card">{found} / {total}</span>
+              <span className="display text-[44px] !text-on-forest">{found} / {total}</span>
               {found > 0 && !confirmReset && (
                 <button onClick={() => setConfirmReset(true)} className="btn btn-outline btn-sm" title="Clear your lifetime discovery progress">
                   Reset progress
                 </button>
               )}
             </div>
-            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#537753]">
+            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-grass">
               <div className="track-fill bg-lime" style={{ width: `${pct}%` }} />
             </div>
             {confirmReset && (
@@ -159,7 +159,7 @@ export function CodexScreen({ onBack, backLabel = 'Back to menu', focusId = null
         <div className="mt-5 grid items-start gap-4 lg:grid-cols-[222px_minmax(0,374px)_minmax(0,1fr)]">
           <nav
             aria-label="Topics"
-            className={`${selectedId ? 'hidden lg:block' : ''} rounded-[8px] border border-[#CCD6C3] bg-paper p-2 lg:sticky lg:top-4`}
+            className={`${selectedId ? 'hidden lg:block' : ''} rounded-[8px] border border-line bg-paper p-2 lg:sticky lg:top-4`}
           >
             <p className="label-mono px-2 pb-2 pt-1.5">Topics</p>
             <ul className="grid grid-cols-2 gap-x-1 lg:grid-cols-1">
@@ -170,7 +170,7 @@ export function CodexScreen({ onBack, backLabel = 'Back to menu', focusId = null
                     <button
                       onClick={() => setActiveCat(t.id)}
                       aria-pressed={active}
-                      className={`flex min-h-[44px] w-full items-center gap-2 rounded-[5px] px-2 text-left text-[13px] font-semibold leading-tight ${active ? 'bg-[#E0EAD5]' : 'hover:bg-[#E9E6CF]'}`}
+                      className={`flex min-h-[44px] w-full items-center gap-2 rounded-[5px] px-2 text-left text-[13px] font-semibold leading-tight ${active ? 'bg-mint' : 'hover:bg-hover'}`}
                     >
                       <span aria-hidden className="h-[7px] w-[7px] flex-shrink-0 rounded-full" style={{ background: t.color }} />
                       <span className="min-w-0 flex-1">{t.label}</span>
@@ -190,13 +190,13 @@ export function CodexScreen({ onBack, backLabel = 'Back to menu', focusId = null
               </span>
             </div>
             {filtered.length === 0 ? (
-              <p className="rounded-[8px] border border-[#CCD6C3] bg-card p-5 text-[14px] leading-relaxed text-fog">
+              <p className="rounded-[8px] border border-line bg-card p-5 text-[14px] leading-relaxed text-fog">
                 {query.trim()
                   ? `No principles match “${query.trim()}”.`
                   : 'Nothing discovered here yet. Play a few turns, or turn off “Discovered only”.'}
               </p>
             ) : (
-              <ul className="divide-y divide-[#CCD6C3] rounded-[8px] border border-[#CCD6C3] bg-card px-2.5">
+              <ul className="divide-y divide-line rounded-[8px] border border-line bg-card px-2.5">
                 {filtered.map((p) => {
                   const active = reading?.id === p.id
                   return (
@@ -225,7 +225,7 @@ export function CodexScreen({ onBack, backLabel = 'Back to menu', focusId = null
 
           <article
             aria-label="Principle"
-            className={`${selectedId ? '' : 'hidden lg:block'} rounded-[8px] border border-[#CCD6C3] bg-card p-5 lg:sticky lg:top-4 lg:min-h-[480px] lg:p-6`}
+            className={`${selectedId ? '' : 'hidden lg:block'} rounded-[8px] border border-line bg-card p-5 lg:sticky lg:top-4 lg:min-h-[480px] lg:p-6`}
           >
             <button onClick={() => open(null)} className="btn btn-outline btn-sm mb-5 lg:hidden">Back to all principles</button>
             {reading && (
@@ -276,7 +276,7 @@ function Reader({ principle: p, discovered, revealed, onStudy, onPractice, onBac
         <>
           <p className="mt-5 text-[19px] font-semibold leading-snug">{p.oneLiner}</p>
           <p className="mt-3 text-[16px] leading-relaxed text-mist">{p.detail}</p>
-          <div className="mt-6 rounded-[7px] border border-[#CBD7C2] bg-[#F8F4E9] p-4">
+          <div className="mt-6 rounded-[7px] border border-line bg-page p-4">
             <div className="flex justify-between gap-3">
               <span className="label-mono">In the game</span>
               <span className="label-mono">{SURFACE_LABELS[p.surface]}</span>

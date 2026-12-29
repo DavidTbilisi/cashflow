@@ -68,7 +68,7 @@ export function GameScreen({ onMenu }: { onMenu?: () => void }) {
         <RoomBar />
 
         {/* Keyed by page so each one opens at its top. */}
-        <main key={view === 'sheet' ? 'sheet' : 'table'} className={`min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] ${view === 'sheet' ? 'bg-[#F8F4E9]' : ''}`}>
+        <main key={view === 'sheet' ? 'sheet' : 'table'} className={`min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] ${view === 'sheet' ? 'bg-page' : ''}`}>
           {view === 'sheet' ? (
             <FinancialSheet />
           ) : (

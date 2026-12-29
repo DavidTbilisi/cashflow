@@ -45,6 +45,7 @@ export function useShortcutEngine(): ActiveShortcut[] {
       debugSetDice: s.debugSetDice,
       debugGiveMoney: s.debugGiveMoney,
       debugForceTrack: s.debugForceTrack,
+      openNecst: () => useUIStore.getState().openModal('necst'),
     }
   }, [])
 

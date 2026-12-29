@@ -572,6 +572,9 @@ export const useGameStore = create<GameStore>()(
           for (const e of branch) {
             player = applyCardEffect(player, e, game.turn)
           }
+        } else if (passed) {
+          // Cards that list a plain purchase behind the test only get it by passing.
+          player = applyCardEffect(player, effect, game.turn)
         }
       }
       set({ game: fresh({ ...endCheck(setPlayer({ ...game, discardPiles: discardedPiles }, idx, player)), activeNECSTAnswers: answers }) })

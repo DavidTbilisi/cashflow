@@ -77,6 +77,18 @@ export function takeBankLoan(player: PlayerState, amount: number): PlayerState {
 }
 
 /**
+ * What buying a deal card takes: its down payment, and the bank loan (in $1,000
+ * units) the player needs on top of their cash. Both are 0 when nothing is bought.
+ */
+export function dealFinancing(player: PlayerState, card: Card): { downPayment: number; borrowAmount: number } {
+  const deal = card.effects.find((e) => e.type === 'acquire_asset')
+  if (deal?.type !== 'acquire_asset') return { downPayment: 0, borrowAmount: 0 }
+  const downPayment = deal.asset.purchasePrice - deal.asset.liabilityAmount
+  const shortfall = downPayment > 0 ? downPayment - player.finances.cashBalance : 0
+  return { downPayment, borrowAmount: shortfall > 0 ? Math.ceil(shortfall / 1000) * 1000 : 0 }
+}
+
+/**
  * Pay off a liability. Bank loans pay down in $1,000 units (−$100 payment each);
  * other debts must be paid in full. Taxes / Other / Child expenses cannot be paid off.
  */

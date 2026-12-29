@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { NECST_QUESTIONS } from '../../domain/rules/necstTest'
 import { CENTS_ORDER, CENTS_LABELS, isProductocracy } from '../../domain/rules/productocracy'
 import { NECST_DISCOUNT_COST } from '../../domain/services/socialService'
+import { dealFinancing } from '../../domain/services/financialCalc'
+import { formatCurrency } from '../../utils/currency'
 import { useGameStore } from '../../store/gameStore'
 import { useUIStore } from '../../store/uiStore'
 import { Actions, DecisionPanel, DecisionText, Offer } from './DecisionPanel'
@@ -32,6 +34,7 @@ export function NECSTModal() {
   const discountActive = useDiscount && canDiscount
   const threshold = discountActive ? baseThreshold - 1 : baseThreshold
   const passes = score >= threshold
+  const borrowAmount = player && card ? dealFinancing(player, card).borrowAmount : 0
 
   const handleSubmit = () => {
     resolveNECST(answers, discountActive)
@@ -45,6 +48,11 @@ export function NECSTModal() {
           ? 'Clear all five CENTS commandments to build a productocracy, a product that sells itself.'
           : `Answer honestly. The venture goes ahead if it meets ${threshold} of 5 criteria.`}
       </DecisionText>
+      {borrowAmount > 0 && (
+        <p className="mt-2 text-[14px] leading-relaxed text-mist">
+          If it passes, you borrow {formatCurrency(borrowAmount)} from the bank and buy it. If not, you borrow nothing.
+        </p>
+      )}
 
       <div className="mt-4 divide-y divide-rim border-y border-rim">
         {questions.map(({ key, question }) => (

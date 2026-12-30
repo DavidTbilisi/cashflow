@@ -13,7 +13,8 @@ export interface Listener {
   close: () => void
 }
 
-export type ConnectError = 'not_found' | 'taken' | 'offline'
+/** `offline`: no introduction server. `blocked`: introduced, but the two devices can't reach each other. */
+export type ConnectError = 'not_found' | 'taken' | 'offline' | 'blocked'
 
 /** How browsers reach each other. Tests swap in one that stays in memory. */
 export interface Transport {
@@ -84,6 +85,7 @@ export const peerTransport: Transport = {
     return new Promise((resolve, reject) => {
       const peer: PeerType = new Peer()
       let connected = false
+      let introduced = false
       const fail = (reason: ConnectError) => {
         // A host who opens the room while we knock can answer before a late "nobody there" arrives.
         // Once connected, the introduction server's errors no longer matter.
@@ -92,9 +94,10 @@ export const peerTransport: Transport = {
         peer.destroy()
         reject(reason)
       }
-      const timer = setTimeout(() => fail('offline'), CONNECT_TIMEOUT)
+      const timer = setTimeout(() => fail(introduced ? 'blocked' : 'offline'), CONNECT_TIMEOUT)
       peer.on('error', (e) => fail(toError(e)))
       peer.on('open', () => {
+        introduced = true
         const conn = peer.connect(peerId(code), { reliable: true })
         conn.on('open', () => {
           connected = true

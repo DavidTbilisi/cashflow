@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { STARTING_PROFILES } from '../domain/data/startingProfiles'
 import { DREAMS } from '../domain/data/fastTrack'
 import { MAX_PLAYERS, inviteLink, readCode, type Profile } from '../online/protocol'
-import { joinedCode, savedProfile, useRoomStore } from '../online/roomStore'
+import { ERRORS, joinedCode, savedProfile, useRoomStore } from '../online/roomStore'
 import { useGameStore } from '../store/gameStore'
 import { PlayerAvatar } from '../components/players/PlayerAvatar'
 import { FIELD, Field, JobSummary, ProfileFields } from '../components/players/ProfileFields'
 import { InviteButton } from '../components/online/InviteButton'
+import { ConnectionTips } from '../components/online/ConnectionTips'
 
 interface Props {
   /** Room code from an invite link. */
@@ -34,7 +35,13 @@ export function OnlineScreen({ invited, onBack }: Props) {
 
 function ErrorNote() {
   const error = useRoomStore((s) => s.error)
-  return error ? <p role="alert" className="mt-5 rounded-[10px] border border-flame bg-card px-4 py-3 text-[15px] text-flame">{error}</p> : null
+  if (!error) return null
+  return (
+    <div className="mt-5 rounded-[10px] border border-flame bg-card px-4 py-3 text-[15px]">
+      <p role="alert" className="text-flame">{error}</p>
+      {error === ERRORS.blocked && <ConnectionTips />}
+    </div>
+  )
 }
 
 // ── Create or join ───────────────────────────────────────────────────────────
@@ -125,6 +132,14 @@ function WaitingRoom() {
         </div>
         <InviteButton link={inviteLink(code!)} />
       </section>
+
+      {/* Only the friend sees the error, but the host's phone can be the one that blocks them. */}
+      {isHost && (
+        <details className="mt-3 text-[14px]">
+          <summary className="w-fit cursor-pointer py-1.5 font-medium text-fog">Friends can’t join?</summary>
+          <ConnectionTips />
+        </details>
+      )}
 
       <ul className="mt-4 grid gap-2 sm:grid-cols-2" aria-label="Players">
         {seats.map((s) => (

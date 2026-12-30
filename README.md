@@ -114,6 +114,10 @@ buyout sets your *CASHFLOW Day* income to 100× passive income.
   player. If a host's page reloads, *Reopen your online room* brings everyone back. The code is
   in `src/online/`.
 
+  Without a relay server, some networks (often mobile data, offices and schools) block the direct
+  connection. On newer Android versions the browser also needs the *Nearby devices* permission to
+  reach a device on the same Wi-Fi. The game explains both when joining fails.
+
 At a shared table a bankrupt player drops out and the others play on. The last one left wins.
 
 ### Installing it

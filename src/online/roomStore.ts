@@ -45,10 +45,11 @@ interface RoomState {
   leave: () => void
 }
 
-const ERRORS: Record<ConnectError | RefusedReason, string> = {
+export const ERRORS: Record<ConnectError | RefusedReason, string> = {
   not_found: 'No open room has that code. Check it with the host, who needs to keep the game open.',
   taken: 'That room is still closing. Try again in a minute.',
-  offline: 'Couldn’t connect. Check your internet connection. Some office and school networks block direct connections; mobile data usually works.',
+  offline: 'Couldn’t connect. Check your internet connection and try again.',
+  blocked: 'You’re online, but this device and the host’s couldn’t reach each other.',
   full: 'That room already has four players.',
   version: 'The host is on a different version of the game. Both of you, refresh the page, choose “Update now” if it appears, and try again.',
   removed: 'The host removed you from the room.',

@@ -144,7 +144,7 @@ moon button during a game, switches it on this device. The colors are named by r
 ### How to lose
 
 - **Bankruptcy** — net worth drops below zero, or
-- **Trapped** — stuck in the Rat Race for 3+ turns with expenses keeping pace.
+- **Trapped** — three of your turns in a row end in the Rat Race with monthly cash flow at or below zero.
 
 ## Testing
 

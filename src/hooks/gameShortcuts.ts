@@ -115,7 +115,7 @@ export function buildActiveShortcuts(
     list.push({
       id: 'primary',
       badge: '↵',
-      description: activeCard.requiresNECST ? 'Evaluate this venture' : unaffordable ? 'Borrow & buy' : isWant ? 'Spend it' : canDecline ? 'Accept' : 'Continue',
+      description: activeCard.choice ? activeCard.choice.accept : activeCard.requiresNECST ? 'Evaluate this venture' : unaffordable ? 'Borrow & buy' : isWant ? 'Spend it' : canDecline ? 'Accept' : 'Continue',
       group: 'Card',
       match: plain('Enter', ' '),
       run: () => {
@@ -125,7 +125,7 @@ export function buildActiveShortcuts(
       },
     })
     if (canDecline) {
-      list.push({ id: 'dismiss', badge: 'Esc', description: isWant ? 'Skip · save it' : 'Pass', group: 'Card', match: plain('Escape'), run: () => a.resolveCard(activeCard, false) })
+      list.push({ id: 'dismiss', badge: 'Esc', description: activeCard.choice?.decline ?? (isWant ? 'Skip · save it' : 'Pass'), group: 'Card', match: plain('Escape'), run: () => a.resolveCard(activeCard, false) })
     }
     if (canNegotiate) {
       list.push({ id: 'negotiate', badge: 'N', description: 'Negotiate this Want', group: 'Card', match: plain('n', 'N'), run: a.negotiateDoodad })

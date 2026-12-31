@@ -193,6 +193,7 @@ export interface PlayerState {
   boardPosition: number
   finances: FinancialStatement
   anchors: AnchorStatus[]
+  /** Own turns in a row ended in the Rat Race without positive cash flow. */
   turnsStuckInRatRace: number
   /** Bankrupt or gone: their turns are skipped while the others play on. */
   out?: boolean
@@ -291,7 +292,9 @@ export interface MarketEvent {
   /** …or specifically the asset matching this name (e.g. a stock symbol). */
   assetName?: string
   /** Sale price per asset (real estate/business) or per share (stocks). */
-  salePrice: number
+  salePrice?: number
+  /** Instead of a fixed price: this many times what the asset cost. */
+  priceMultiple?: number
   /** True when salePrice is per share and applies to the asset's currentValue basis. */
   perShare?: boolean
 }
@@ -310,6 +313,8 @@ export interface Card {
   /** Productocracy opportunity: a perfect (all-5) CENTS pass yields a self-selling asset. */
   productocracy?: boolean
   effects: CardEffect[]
+  /** A card with two real outcomes: accepting applies `effects`, declining applies `declineEffects`. */
+  choice?: { accept: string; decline: string; declineEffects: CardEffect[] }
   lesson?: string
   /** Links the card to a Wealth Codex principle (see domain/data/principles.ts). */
   principleId?: string

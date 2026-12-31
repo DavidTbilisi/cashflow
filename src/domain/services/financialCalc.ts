@@ -304,7 +304,7 @@ export function applyCardEffect(
     }
 
     case 'lose_turn':
-      return player  // handled by turnService
+      return { ...player, skipTurns: player.skipTurns + effect.turns }
 
     case 'necst_gate':
       return player  // handled by turnService after NECST modal

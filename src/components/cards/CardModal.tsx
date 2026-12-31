@@ -146,16 +146,17 @@ export function CardModal({ card }: Props) {
           </button>
         ) : (
           <button onClick={handleAccept} className="btn btn-primary w-full">
-            {isWant ? 'Spend it'
+            {card.choice ? card.choice.accept
+              : isWant ? 'Spend it'
               : card.requiresNECST ? 'Evaluate this venture'
-                : asset && canDecline ? `Buy for ${formatCurrency(downPayment)}`
+                : downPayment > 0 && canDecline ? `Buy for ${formatCurrency(downPayment)}`
                   : canDecline ? 'Accept' : 'Continue'}
             {primaryBadge && <KbdHint k={primaryBadge} />}
           </button>
         )}
         {canDecline && (
           <button onClick={handleDecline} className="btn btn-outline w-full">
-            {isWant ? 'Skip and save it' : 'Pass'}{dismissBadge && <KbdHint k={dismissBadge} />}
+            {card.choice?.decline ?? (isWant ? 'Skip and save it' : 'Pass')}{dismissBadge && <KbdHint k={dismissBadge} />}
           </button>
         )}
       </Actions>

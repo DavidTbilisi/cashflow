@@ -8,6 +8,22 @@ export type WinResult =
   | { status: 'win'; reason: string; winnerId: string }
   | { status: 'fail'; reason: string; loserId: string }
 
+/** Own turns in a row without positive cash flow that lose the game in the Rat Race. */
+export const TRAPPED_TURNS = 3
+
+const isTrapped = (player: PlayerState) =>
+  player.boardTrack === 'rat_race' && computeSummary(player.finances).monthlyCashFlow <= 0
+
+/** Count the turn this player just ended toward being trapped, or start over if they earn more than they spend. */
+export function countTrappedTurn(player: PlayerState): PlayerState {
+  return { ...player, turnsStuckInRatRace: isTrapped(player) ? player.turnsStuckInRatRace + 1 : 0 }
+}
+
+/** Turns left (this one included) to get cash flow above zero, or null when the player isn't in danger. */
+export function trappedTurnsLeft(player: PlayerState): number | null {
+  return isTrapped(player) ? Math.max(1, TRAPPED_TURNS - player.turnsStuckInRatRace) : null
+}
+
 /**
  * Rulebook page 5: you may leave the Rat Race at the start of any turn on which
  * your Passive Income is greater than your Total Expenses.
@@ -52,8 +68,8 @@ export function evaluateWinConditions(state: GameState): WinResult {
     if (checkBankruptcy(player.finances)) {
       return { status: 'fail', reason: 'Bankruptcy — net worth dropped below zero.', loserId: player.id }
     }
-    if (player.turnsStuckInRatRace >= 3 && player.boardTrack === 'rat_race') {
-      return { status: 'fail', reason: 'Trapped in the Rat Race — income rose but expenses kept pace.', loserId: player.id }
+    if (player.turnsStuckInRatRace >= TRAPPED_TURNS && player.boardTrack === 'rat_race') {
+      return { status: 'fail', reason: 'Trapped in the Rat Race — expenses used up all the income for three turns in a row.', loserId: player.id }
     }
   }
 

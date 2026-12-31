@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useGameStore } from '../../store/gameStore'
 import { computeSummary } from '../../domain/services/financialCalc'
-import { canEnterFastTrack } from '../../domain/rules/winRules'
+import { canEnterFastTrack, trappedTurnsLeft } from '../../domain/rules/winRules'
 import type { GameState, PlayerState } from '../../domain/entities/types'
 import { formatCurrency } from '../../utils/currency'
 import { valueColor } from '../../utils/colors'
@@ -109,6 +109,7 @@ export function TurnCard() {
   const player = game.players[game.currentPlayerIndex]
   const onFastTrack = player.boardTrack === 'fast_track'
   const mustSkip = player.skipTurns > 0
+  const trappedIn = trappedTurnsLeft(player)
   const steps = (game.lastDiceRoll ?? []).reduce((a, b) => a + b, 0)
   const { title, body } = turnCopy(game, player, steps)
   const badge = primaryBadge && <KbdHint k={primaryBadge} />
@@ -168,6 +169,12 @@ export function TurnCard() {
         )}
       </div>
       <p className="mb-4 mt-1.5 text-[14px] leading-relaxed text-fog">{body}</p>
+      {trappedIn !== null && !mustSkip && (
+        <p role="status" className="mb-4 text-[13px] font-medium text-flame">
+          You spend everything you earn. Get your monthly cash flow above zero{' '}
+          {trappedIn === 1 ? 'before you end this turn' : `within ${trappedIn} turns, counting this one`}, or you lose.
+        </p>
+      )}
       <div className="flex flex-col gap-2">
         {action}
         {phase === 'idle' && canEnterFastTrack(player) && (

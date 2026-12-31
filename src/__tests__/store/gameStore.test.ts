@@ -615,12 +615,12 @@ describe('fail conditions triggered at END_TURN', () => {
     expect(getGame().failureReason).toBeTruthy()
   })
 
-  it('fail: turnsStuckInRatRace >= 3 → status = completed_fail', () => {
+  it('fail: a third turn in a row without positive cash flow → status = completed_fail', () => {
     useGameStore.setState({
       game: {
         ...getGame(),
         currentTurnPhase: 'end_check',
-        players: [makePlayer({ turnsStuckInRatRace: 3, boardTrack: 'rat_race' })],
+        players: [makePlayer({ turnsStuckInRatRace: 2, boardTrack: 'rat_race', finances: makeFinances({ incomeSources: [] }) })],
       },
     })
     dispatch({ type: 'END_TURN' })

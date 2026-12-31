@@ -5,15 +5,14 @@ export const decisionCards: Card[] = [
     id: 'dec_01',
     type: 'decision_temptation',
     title: 'Lifestyle Temptation',
-    description: 'You got a raise! Buy the luxury car (+$600/month) or invest the difference?',
+    description: 'You got a raise! Invest it for +$500/mo of passive income, or buy the luxury car and pay $600/mo for it?',
     flavorText: 'The Rat Race tightens its grip with every yes.',
-    effects: [
-      {
-        type: 'necst_gate',
-        onPass: [{ type: 'gain_income', monthlyAmount: 500, label: 'Invested raise surplus', isPassive: true }],
-        onFail: [{ type: 'add_expense', monthlyAmount: 600, label: 'Luxury car payment', isFixed: true }],
-      },
-    ],
+    effects: [{ type: 'gain_income', monthlyAmount: 500, label: 'Invested raise surplus', isPassive: true }],
+    choice: {
+      accept: 'Invest the raise',
+      decline: 'Buy the car',
+      declineEffects: [{ type: 'add_expense', monthlyAmount: 600, label: 'Luxury car payment', isFixed: true }],
+    },
     lesson: 'Every raise is a fork in the road. One path builds freedom, the other builds the cage.',
     principleId: 'lifestyle-creep',
   },
@@ -21,17 +20,9 @@ export const decisionCards: Card[] = [
     id: 'dec_02',
     type: 'decision_temptation',
     title: 'Leverage Opportunity',
-    description: 'Borrow $50,000 at 6% to invest in an asset yielding 12%. ROI > borrowing cost?',
-    effects: [
-      {
-        type: 'necst_gate',
-        onPass: [
-          { type: 'add_liability', amount: 50000, monthlyPayment: 417, label: 'Investment loan' },
-          { type: 'gain_income', monthlyAmount: 500, label: 'Leveraged asset income', isPassive: true },
-        ],
-        onFail: [{ type: 'cash_loss', amount: 1000 }],
-      },
-    ],
+    description: 'Borrow $50,000 at 6% to buy an asset yielding 12%. It earns $500/mo and the loan costs $417/mo, so it nets +$83/mo. ROI > borrowing cost?',
+    // The loan pays for the asset, so no cash changes hands. Income is net of the loan payment.
+    effects: [{ type: 'acquire_asset', asset: { name: 'Leveraged Fund', assetClass: 'stocks', purchasePrice: 50000, currentValue: 50000, monthlyPassiveIncome: 83, monthlyExpense: 0, leverageUsed: true, liabilityAmount: 50000, cardId: 'dec_02' } }],
     lesson: 'Debt is good when ROI > borrowing cost. Bad when it doesn\'t.',
     principleId: 'roi-beats-borrowing-cost',
   },
@@ -103,12 +94,9 @@ export const decisionCards: Card[] = [
     id: 'dec_08',
     type: 'decision_temptation',
     title: 'Leverage Amplifies the Decision',
-    description: 'Borrow $30,000 to scale a position. Good judgment makes the spread yours; bad judgment magnifies the loss. Proceed?',
+    description: 'Borrow $30,000 to scale a position. It earns $400/mo and the loan costs $250/mo, so it nets +$150/mo. Good judgment makes the spread yours; bad judgment magnifies the loss. Proceed?',
     flavorText: 'Leverage is a force multiplier on judgment — both ways.',
-    effects: [
-      { type: 'add_liability', amount: 30000, monthlyPayment: 250, label: 'Leverage loan' },
-      { type: 'gain_income', monthlyAmount: 400, label: 'Leveraged position', isPassive: true },
-    ],
+    effects: [{ type: 'acquire_asset', asset: { name: 'Leveraged Position', assetClass: 'stocks', purchasePrice: 30000, currentValue: 30000, monthlyPassiveIncome: 150, monthlyExpense: 0, leverageUsed: true, liabilityAmount: 30000, cardId: 'dec_08' } }],
     lesson: 'High leverage makes a right call pay enormously and a wrong call ruin enormously. Earn the leverage with the quality of the decision.',
     principleId: 'judgment-multiplies-leverage',
   },

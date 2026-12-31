@@ -17,7 +17,7 @@ import {
   sellAsset,
   scaleDoodadToPlayer,
 } from '../domain/services/financialCalc'
-import { evaluateWinConditions, canEnterFastTrack } from '../domain/rules/winRules'
+import { evaluateWinConditions, canEnterFastTrack, countTrappedTurn } from '../domain/rules/winRules'
 import { scoreNECST } from '../domain/rules/necstTest'
 import { isProductocracy, applyProductocracyBonus } from '../domain/rules/productocracy'
 import { allocatePayday, distributeProfit, currentQuarter } from '../domain/rules/profitFirst'
@@ -245,7 +245,7 @@ function eventCard(title: string, description: string): Card {
 function matchingSellable(player: PlayerState, ev: MarketEvent) {
   return player.finances.assets
     .filter((a) => (ev.assetName ? a.name === ev.assetName : ev.assetClass ? a.assetClass === ev.assetClass : false))
-    .map((a) => ({ assetId: a.id, assetName: a.name, salePrice: ev.salePrice }))
+    .map((a) => ({ assetId: a.id, assetName: a.name, salePrice: ev.priceMultiple ? Math.round(a.purchasePrice * ev.priceMultiple) : ev.salePrice ?? 0 }))
 }
 
 function businessTaken(state: GameState, spaceId: string): boolean {
@@ -529,7 +529,7 @@ export const useGameStore = create<GameStore>()(
         // Evaluate anchors + ESBI quadrant (custom layer) for the player who just acted.
         let acted = evaluateAnchors(state.players[idx], state.turn)
         const prevQuadrant = acted.quadrant
-        acted = evaluateQuadrant(acted)
+        acted = countTrappedTurn(evaluateQuadrant(acted))
         // Quadrant advance: reset time to the new quadrant's base (systems = more freedom).
         if (acted.quadrant !== prevQuadrant) {
           // Network widens with the quadrant: raise the cap, keep banked SC (clamped).
@@ -623,9 +623,10 @@ export const useGameStore = create<GameStore>()(
         state = { ...state, discardPiles: { ...state.discardPiles, [card.type]: [...pile, card] } }
       }
 
-      if (accepted) {
+      const effects = accepted ? card.effects : card.choice?.declineEffects ?? []
+      if (effects.length > 0) {
         let player = state.players[idx]
-        for (const effect of card.effects) {
+        for (const effect of effects) {
           if (effect.type === 'necst_gate') continue // resolved via the NECST modal
           player = applyCardEffect(player, effect, state.turn)
         }

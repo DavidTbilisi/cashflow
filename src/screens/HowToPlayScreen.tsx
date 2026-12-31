@@ -88,7 +88,7 @@ export function HowToPlayScreen({ onBack, onStartTutorial }: Props) {
             <div className="rounded-[10px] bg-blush p-4">
               <p className="mb-1 text-[15px] font-semibold text-flame">You lose</p>
               <p className="text-[14px] leading-relaxed text-mist">
-                Go bankrupt: out of cash, with expenses you can’t pay and no assets left to sell.
+                Go bankrupt: out of cash, with expenses you can’t pay and no assets left to sell. Or end three of your turns in a row in the Rat Race without positive cash flow.
               </p>
             </div>
           </div>

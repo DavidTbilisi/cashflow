@@ -268,7 +268,20 @@ button:disabled { cursor: not-allowed; }
 }
 .tutorial-pulse-dot { animation: tutorial-pulse-dot 1.2s ease-in-out infinite; }
 
+/* ═══ Results: coins falling once for a win ═══════════════════════════════ */
+@keyframes coin-fall {
+  from { transform: translateY(-40px) rotateY(0); opacity: 1; }
+  80%  { opacity: 1; }
+  to   { transform: translateY(460px) rotateY(900deg); opacity: 0; }
+}
+.coin {
+  position: absolute; top: 0; width: 16px; height: 16px; border-radius: 50%;
+  background: #E0B34A; border: 2px solid #A87B22; opacity: 0;
+  animation: coin-fall 2.6s ease-in both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .coin { display: none; }
   .tutorial-ring, .tutorial-pulse-dot { animation: none !important; }
   .btn, .track-fill { transition: none; }
 }

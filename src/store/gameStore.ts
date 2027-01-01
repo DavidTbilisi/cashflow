@@ -229,7 +229,7 @@ function nextTurn(state: GameState): GameState {
 function dropPlayer(state: GameState, playerId: string, why: string): GameState {
   const idx = state.players.findIndex((p) => p.id === playerId)
   const player = state.players[idx]
-  const dropped = appendLog(setPlayer(state, idx, { ...player, out: true }), {
+  const dropped = appendLog(setPlayer(state, idx, { ...player, out: true, outTurn: state.turn, outReason: why }), {
     id: `log_${state.turn}_out_${playerId}`,
     turn: state.turn,
     round: state.round,
@@ -611,6 +611,8 @@ export const useGameStore = create<GameStore>()(
           acted = dist.player
           profitWindfall = dist.windfall
         }
+        // Stamped here because both a card and the player's own choice can lead onto the Fast Track.
+        if (acted.boardTrack === 'fast_track') acted = { ...acted, fastTrackTurn: acted.fastTrackTurn ?? state.turn }
         state = setPlayer(state, idx, acted)
         if (profitWindfall > 0) {
           state = appendLog(state, {

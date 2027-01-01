@@ -43,7 +43,7 @@ export const bigDealCards: Card[] = [
     description: 'A proven franchise location. Down $60,000, financed $90,000. Nets +$3,000/mo — if it passes your due diligence.',
     requiresNECST: true,
     necstPassThreshold: 3,
-    effects: [{ type: 'acquire_asset', asset: { name: 'Franchise', assetClass: 'business', purchasePrice: 150000, currentValue: 150000, monthlyPassiveIncome: 3000, monthlyExpense: 0, leverageUsed: true, liabilityAmount: 90000, cardId: 'bd_franchise' } }],
+    effects: [{ type: 'acquire_asset', asset: { name: 'Franchise', assetClass: 'business', purchasePrice: 150000, currentValue: 150000, monthlyPassiveIncome: 3000, monthlyExpense: 0, leverageUsed: true, liabilityAmount: 90000, cardId: 'bd_franchise' } }, { type: 'necst_gate', onPass: [], onFail: [{ type: 'cash_loss', amount: 20000 }] }],
     lesson: 'A franchise is a business-in-a-box — but only invest if it passes the NECST test.',
   },
   {

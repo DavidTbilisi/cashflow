@@ -129,7 +129,7 @@ export const PRINCIPLES: Principle[] = [
       'Is there real demand (Need)? Is it hard to copy (Entry)? Do you own it (Control)? Can it serve 10× without 10× your effort (Scale)? Does it survive your absence (Time)?',
     category: 'foundations',
     surface: 'mechanic',
-    inGame: 'The NECST modal that gates big ventures before your money is committed.',
+    inGame: 'Each venture comes with five facts. Judge which ones really hold: going ahead with a weak venture costs you money.',
     sources: ['The Millionaire Fastlane', 'Unscripted'],
   },
   {

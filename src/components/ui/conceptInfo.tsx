@@ -152,7 +152,7 @@ const CARD_DRAW_INFO: Record<string, ConceptInfo> = {
   },
   Decide: {
     title: 'Decision',
-    body: 'Draw a temptation or a system-building choice. Big ventures must pass the NECST test before you commit your money.',
+    body: 'Draw a temptation or a system-building choice. For a big venture, the NECST test gives you five facts to judge before you commit your money.',
   },
   Draw: {
     title: 'Draw a Card',

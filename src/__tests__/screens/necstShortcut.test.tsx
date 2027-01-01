@@ -27,15 +27,16 @@ const pressEnter = () =>
   act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
 
 /** Put `card` in front of a player with `cash`, by default enough for any venture. */
-const deal = (card: Card, cash = 200_000) => act(() => {
+const SOUND = { need: true, entry: true, control: true, scale: true, time: true }
+const deal = (card: Card, cash = 200_000, necstTruth = SOUND) => act(() => {
   const g = game()
   const player = { ...g.players[0], finances: { ...g.players[0].finances, cashBalance: cash } }
-  useGameStore.setState({ game: { ...g, players: [player], currentTurnPhase: 'action', activeCard: card } })
+  useGameStore.setState({ game: { ...g, players: [player], currentTurnPhase: 'action', activeCard: { ...card, necstTruth } } })
 })
 const answer = (count: number) => {
   const boxes = [...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
   for (const box of boxes.slice(0, count)) act(() => box.click())
-  act(() => button(/Submit answers/).click())
+  act(() => button(/^(Go ahead|Turn it down)$/).click())
 }
 
 beforeEach(() => {
@@ -75,16 +76,31 @@ describe('Ventures that need the NECST test', () => {
         pressEnter()
         answer(5)
         expect(monthlyIncome(finances())).toBeGreaterThan(monthlyIncome(before))
+        expect(game().activeCard?.title).toBe('The venture works')
+        pressEnter()
         expect(game().activeCard).toBeNull()
       })
 
-      it('gives the player nothing after failing', () => {
+      it('costs money when every box is ticked but the facts are weak', () => {
+        const before = finances()
+        deal(card, 200_000, { ...SOUND, need: false, entry: false, control: false })
+        pressEnter()
+        answer(5)
+        expect(container.textContent).toContain('The venture fails')
+        expect(container.textContent).toContain('Need was weak')
+        expect(finances().cashBalance).toBeLessThan(200_000)
+        expect(finances().assets).toEqual(before.assets)
+        expect(monthlyIncome(finances())).toBe(monthlyIncome(before))
+      })
+
+      it('gives the player nothing after turning it down', () => {
         const before = finances()
         deal(card)
         pressEnter()
         answer(0)
         expect(finances().assets).toEqual(before.assets)
         expect(monthlyIncome(finances())).toBe(monthlyIncome(before))
+        expect(finances().cashBalance).toBe(200_000)
       })
     })
   }
@@ -110,7 +126,7 @@ describe('Ventures the player has to borrow for', () => {
         open()
         expect(useUIStore.getState().modalOpen).toBe('necst')
         expect(loan()).toBe(0)
-        expect(container.textContent).toContain('If it passes, you borrow')
+        expect(container.textContent).toContain('If it works, you borrow')
 
         answer(3)
         expect(finances().assets).toHaveLength(owned + 1)

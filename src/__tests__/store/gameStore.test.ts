@@ -356,57 +356,13 @@ describe('resolveCard', () => {
 // ── resolveNECST ──────────────────────────────────────────────────────────────
 
 describe('resolveNECST', () => {
-  beforeEach(() => {
+  const marks = (n: number) => ({ need: n > 0, entry: n > 1, control: n > 2, scale: n > 3, time: n > 4 })
+  /** Put a venture that really meets `held` criteria in front of the player. */
+  const venture = (held: number, extra: Partial<Card> = {}) =>
     useGameStore.setState({
-      game: { ...getGame(), currentTurnPhase: 'action', activeCard: NECST_CARD },
+      game: { ...getGame(), currentTurnPhase: 'action', activeCard: { ...NECST_CARD, requiresNECST: true, necstTruth: marks(held), ...extra } },
     })
-  })
-
-  it('all-yes answers → applies onPass effects (cash_gain 5000)', () => {
-    const before = getPlayer().finances.cashBalance
-    resolveNECST({ need: true, entry: true, control: true, scale: true, time: true })
-    expect(getPlayer().finances.cashBalance).toBe(before + 5000)
-  })
-
-  it('all-no answers → applies onFail effects (cash_loss 2000)', () => {
-    const before = getPlayer().finances.cashBalance
-    resolveNECST({ need: false, entry: false, control: false, scale: false, time: false })
-    expect(getPlayer().finances.cashBalance).toBe(before - 2000)
-  })
-
-  it('exactly 3 yes → passes (threshold defaults to 3)', () => {
-    const before = getPlayer().finances.cashBalance
-    resolveNECST({ need: true, entry: true, control: true, scale: false, time: false })
-    expect(getPlayer().finances.cashBalance).toBe(before + 5000)
-  })
-
-  it('exactly 2 yes → fails', () => {
-    const before = getPlayer().finances.cashBalance
-    resolveNECST({ need: true, entry: true, control: false, scale: false, time: false })
-    expect(getPlayer().finances.cashBalance).toBe(before - 2000)
-  })
-
-  it('clears activeCard after resolution', () => {
-    resolveNECST({ need: true, entry: true, control: true, scale: true, time: true })
-    expect(getGame().activeCard).toBeNull()
-    expect(getGame().currentTurnPhase).toBe('end_check')
-  })
-
-  it('respects custom necstPassThreshold on the card', () => {
-    const highBarCard: Card = {
-      ...NECST_CARD,
-      necstPassThreshold: 5,
-    }
-    useGameStore.setState({
-      game: { ...getGame(), activeCard: highBarCard },
-    })
-    const before = getPlayer().finances.cashBalance
-    // 4 out of 5 — fails at threshold 5
-    resolveNECST({ need: true, entry: true, control: true, scale: true, time: false })
-    expect(getPlayer().finances.cashBalance).toBe(before - 2000)
-  })
-
-  /** Patch the current player's Social Capital for discount tests. */
+  const cash = () => getPlayer().finances.cashBalance
   function setSocial(socialCapital: number) {
     const g = getGame()
     useGameStore.setState({
@@ -414,21 +370,67 @@ describe('resolveNECST', () => {
     })
   }
 
-  it('social discount lowers the bar by 1 and spends SC (2 yes passes at threshold 3)', () => {
+  it.each([
+    // held, ticked, change in cash
+    [3, 3, 5000],
+    [5, 5, 5000],
+    [2, 5, -2000], // ticking everything no longer passes a weak venture
+    [0, 3, -2000],
+    [5, 2, 0], // a sound venture turned down: nothing gained
+    [2, 2, 0], // a weak one turned down: nothing lost
+  ])('a venture that meets %i, judged to meet %i → cash changes by %i', (held, ticked, change) => {
+    venture(held)
+    const before = cash()
+    resolveNECST(marks(ticked))
+    expect(cash() - before).toBe(change)
+  })
+
+  it('shows how it went, then the turn can end', () => {
+    venture(2)
+    resolveNECST(marks(5))
+    expect(getGame().activeCard).toMatchObject({ type: 'event', title: 'The venture fails' })
+    expect(getGame().activeCard!.description).toContain('$2,000')
+    resolveCard(getGame().activeCard!, true)
+    expect(getGame().activeCard).toBeNull()
+    expect(getGame().currentTurnPhase).toBe('end_check')
+  })
+
+  it('cannot be used again on the result', () => {
+    venture(5)
+    resolveNECST(marks(5))
+    const before = cash()
+    resolveNECST(marks(5))
+    expect(cash()).toBe(before)
+  })
+
+  it('respects custom necstPassThreshold on the card', () => {
+    venture(4, { necstPassThreshold: 5 })
+    const before = cash()
+    resolveNECST(marks(5))
+    expect(cash()).toBe(before - 2000)
+  })
+
+  it('social discount lowers the bar by 1 and spends SC', () => {
     setSocial(6)
-    const before = getPlayer().finances.cashBalance
-    // Only 2 of 5 — would fail at the default threshold 3, but the discount drops it to 2.
-    resolveNECST({ need: true, entry: true, control: false, scale: false, time: false }, true)
-    expect(getPlayer().finances.cashBalance).toBe(before + 5000) // onPass
+    venture(2)
+    const before = cash()
+    resolveNECST(marks(2), true)
+    expect(cash()).toBe(before + 5000)
     expect(getPlayer().socialCapital).toBe(2) // 6 − 4
   })
 
-  it('social discount is ignored when SC is insufficient (no spend, no help)', () => {
+  it('social discount is ignored when SC is insufficient, and not spent on a refusal', () => {
     setSocial(3) // < NECST_DISCOUNT_COST (4)
-    const before = getPlayer().finances.cashBalance
-    resolveNECST({ need: true, entry: true, control: false, scale: false, time: false }, true)
-    expect(getPlayer().finances.cashBalance).toBe(before - 2000) // still fails at 3
-    expect(getPlayer().socialCapital).toBe(3) // unchanged
+    venture(2)
+    const before = cash()
+    resolveNECST(marks(2), true)
+    expect(cash()).toBe(before)
+    expect(getPlayer().socialCapital).toBe(3)
+
+    setSocial(6)
+    venture(2)
+    resolveNECST(marks(0), true)
+    expect(getPlayer().socialCapital).toBe(6)
   })
 })
 

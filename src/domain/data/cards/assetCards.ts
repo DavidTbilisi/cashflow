@@ -95,6 +95,7 @@ export const assetCards: Card[] = [
           cardId: 'ast_04',
         },
       },
+      { type: 'necst_gate', onPass: [], onFail: [{ type: 'cash_loss', amount: 10000 }] },
     ],
     lesson: 'Only buy a business that passes the NECST test — especially the Time Commandment.',
     principleId: 'necst-test',

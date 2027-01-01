@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { PLANNER, planData } from '../../domain/planner/data'
 import { fix, formulaState, money, newBrick, newRung, valueOf, type Offer, type Plan, type PlanResult, type Rung } from '../../domain/planner/engine'
 import type { StageId } from '../../domain/planner/stages'
-import { newId, usePlannerStore } from '../../store/plannerStore'
+import { newId } from '../../store/plannerStore'
+import { useNumbers } from './numbers'
 import { Amount, Answer, Choice, Grid, Part, Question, Sign, Tick, Words } from './fields'
 
 interface Props { plan: Plan; result: PlanResult; edit: (change: (p: Plan) => void) => void }
@@ -12,7 +13,7 @@ const UNITS: Record<Rung['per'], string> = { hour: 'People in each hour', month:
 const BAND = { low: 'Below what customers called acceptable: you may be charging too little.', in: 'Between acceptable and expensive.', high: 'Above what customers called expensive: they need a reason.' }
 
 function AddLine({ edit }: Pick<Props, 'edit'>) {
-  const settings = usePlannerStore((s) => s.settings)
+  const settings = useNumbers()
   return (
     <Choice label="Add an income line" value="" onChange={(id) => edit((p) => { p.rungs.push(newRung(id, planData(settings), newId())) })}>
       <option value="">Choose what you will sell</option>
@@ -33,7 +34,7 @@ const Card = ({ children, label }: { children: ReactNode; label: string }) => (
 )
 
 function Screen({ plan, result, edit }: Props) {
-  const settings = usePlannerStore((s) => s.settings)
+  const settings = useNumbers()
   const step = (key: string) => result.steps.find((s) => s.key === key)!
   return (
     <>
@@ -100,7 +101,7 @@ function Screen({ plan, result, edit }: Props) {
 }
 
 function Money({ plan, result, edit }: Props) {
-  const settings = usePlannerStore((s) => s.settings)
+  const settings = useNumbers()
   const cur = settings.currency
   const currencies = planData(settings).profile.currencies
   const step = (key: string) => result.steps.find((s) => s.key === key)!
@@ -254,7 +255,7 @@ function Sale({ plan, result, edit }: Props) {
 }
 
 function Offers({ plan, result, edit }: Props) {
-  const data = planData(usePlannerStore((s) => s.settings))
+  const data = planData(useNumbers())
   const cur = data.profile.currency
   return (
     <>
@@ -305,7 +306,7 @@ function Offers({ plan, result, edit }: Props) {
 }
 
 function Handover({ plan, result, edit }: Props) {
-  const settings = usePlannerStore((s) => s.settings)
+  const settings = useNumbers()
   return (
     <>
       <Part title="Systems other people can run" intro="Start with the thing you do most often that only works because you do it. It passes only when somebody else has done it without you." said={result.bricks}>
@@ -332,7 +333,7 @@ function Handover({ plan, result, edit }: Props) {
 }
 
 function Enough({ plan, result, edit }: Props) {
-  const cur = usePlannerStore((s) => s.settings.currency)
+  const cur = useNumbers().currency
   return (
     <>
       <Part title="How much is enough?" intro="Without a number and a rule, a business grows until it takes all your time. The number itself is under Your numbers." said={result.enough}>

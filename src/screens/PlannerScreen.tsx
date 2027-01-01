@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Amount, Choice, Sign, Words } from '../components/planner/fields'
+import { ExampleNumbers, useNumbers } from '../components/planner/numbers'
 import { StageForm } from '../components/planner/StageForms'
 import { CURRENCIES, planData } from '../domain/planner/data'
 import { compute, money, pct, type Plan, type PlanResult } from '../domain/planner/engine'
+import { EXAMPLES, EXAMPLE_SETTINGS } from '../domain/planner/examples'
 import { planStages, standing, type PlanStage, type StageId } from '../domain/planner/stages'
 import { usePlannerStore } from '../store/plannerStore'
 
 /** Plan a real business on the game's logic: each stage is cleared by what has happened. */
 export function PlannerScreen({ onBack }: { onBack: () => void }) {
   const [openId, setOpenId] = useState<string | null>(null)
-  const plan = usePlannerStore((s) => s.plans.find((p) => p.id === openId))
+  const own = usePlannerStore((s) => s.plans.find((p) => p.id === openId))
+  const example = own ? undefined : EXAMPLES.find((p) => p.id === openId)
+  const plan = own ?? example
   const saved = usePlannerStore((s) => s.saved)
   const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => { if (scroller.current) scroller.current.scrollTop = 0 }, [openId])
@@ -21,14 +25,16 @@ export function PlannerScreen({ onBack }: { onBack: () => void }) {
           <button onClick={plan ? () => setOpenId(null) : onBack} className="btn btn-outline btn-sm whitespace-nowrap">{plan ? 'All businesses' : 'Back to menu'}</button>
         </header>
         {!saved && <p role="alert" className="mt-4 rounded-[10px] bg-blush p-3 text-[14px] font-medium text-flame">This browser isn’t keeping your plans. Export them before you close the page.</p>}
-        {plan ? <PlanPage key={plan.id} plan={plan} onOpen={setOpenId} /> : <PlanList onOpen={setOpenId} />}
+        <ExampleNumbers.Provider value={example ? EXAMPLE_SETTINGS : null}>
+          {plan ? <PlanPage key={plan.id} plan={plan} example={!!example} onOpen={setOpenId} /> : <PlanList onOpen={setOpenId} />}
+        </ExampleNumbers.Provider>
       </div>
     </div>
   )
 }
 
 function usePlanResult(plan: Plan): PlanResult {
-  const settings = usePlannerStore((s) => s.settings)
+  const settings = useNumbers()
   return useMemo(() => compute(plan, planData(settings)), [plan, settings])
 }
 
@@ -56,10 +62,19 @@ function PlanList({ onOpen }: { onOpen: (id: string) => void }) {
       </div>
       {error && <p role="alert" className="mt-3 text-[14px] font-medium text-flame">{error}</p>}
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-8">
         <section aria-label="Your businesses" className="space-y-3">
           {plans.length === 0 && <p className="panel p-6 text-[15px] text-mist">No businesses yet. Start one, or import a plan you already have.</p>}
           {plans.map((p) => <PlanRow key={p.id} plan={p} onOpen={() => onOpen(p.id)} />)}
         </section>
+        <ExampleNumbers.Provider value={EXAMPLE_SETTINGS}>
+          <section aria-label="Examples">
+            <h2 className="display text-[34px]">Six examples that clear every stage</h2>
+            <p className="mb-4 mt-1 text-[15px] leading-relaxed text-mist">These businesses and their numbers are invented. Read one to see what a finished plan looks like, or start your own from it.</p>
+            <div className="grid gap-3 sm:grid-cols-2">{EXAMPLES.map((p) => <ExampleCard key={p.id} plan={p} onOpen={() => onOpen(p.id)} />)}</div>
+          </section>
+        </ExampleNumbers.Provider>
+        </div>
         <YourNumbers />
       </div>
     </main>
@@ -68,7 +83,7 @@ function PlanList({ onOpen }: { onOpen: (id: string) => void }) {
 
 function PlanRow({ plan, onOpen }: { plan: Plan; onOpen: () => void }) {
   const r = usePlanResult(plan)
-  const cur = usePlannerStore((s) => s.settings.currency)
+  const cur = useNumbers().currency
   const stages = planStages(r)
   const at = stages.find((s) => s.state !== 'pass')
   return (
@@ -79,6 +94,17 @@ function PlanRow({ plan, onOpen }: { plan: Plan; onOpen: () => void }) {
       </span>
       <span className="mt-1 block text-[14px] font-semibold text-seafoam">{at ? `Stage ${stages.indexOf(at) + 1} of 6: ${at.name}` : 'All six stages are clear'}</span>
       {at && <span className="mt-0.5 block text-[14px] text-mist">{at.waits}</span>}
+    </button>
+  )
+}
+
+function ExampleCard({ plan, onOpen }: { plan: Plan; onOpen: () => void }) {
+  const r = usePlanResult(plan)
+  return (
+    <button onClick={onOpen} className="panel flex flex-col p-5 text-left hover:bg-hover">
+      <span className="display text-[24px]">{plan.name}</span>
+      <span className="mb-3 mt-1.5 block text-[14px] leading-snug text-mist">{plan.summary}</span>
+      <span className="money mt-auto text-[14px] text-seafoam">{money(r.money.usable)} USD a month for {Math.round(r.hours.sold)} hours a week</span>
     </button>
   )
 }
@@ -113,12 +139,12 @@ function download(plan: Plan) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function PlanPage({ plan, onOpen }: { plan: Plan; onOpen: (id: string | null) => void }) {
-  const { editPlan, removePlan, copyPlan } = usePlannerStore()
+function PlanPage({ plan, example, onOpen }: { plan: Plan; example: boolean; onOpen: (id: string | null) => void }) {
+  const { editPlan, removePlan, copyPlan, addFrom } = usePlannerStore()
   const r = usePlanResult(plan)
   const stages = planStages(r)
   const at = stages.find((s) => s.state !== 'pass')
-  const [stageId, setStageId] = useState<StageId>(at?.id ?? 'enough')
+  const [stageId, setStageId] = useState<StageId>(at?.id ?? (example ? 'screen' : 'enough'))
   const [removing, setRemoving] = useState(false)
   const stage = stages.find((s) => s.id === stageId)!
   const next = stages[stages.indexOf(stage) + 1]
@@ -127,20 +153,37 @@ function PlanPage({ plan, onOpen }: { plan: Plan; onOpen: (id: string | null) =>
     setStageId(id)
     requestAnimationFrame(() => { heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView?.({ block: 'start' }) })
   }
-  const edit = (change: (p: Plan) => void) => editPlan(plan.id, change)
+  const edit = (change: (p: Plan) => void) => { if (!example) editPlan(plan.id, change) }
 
   return (
     <main className="mt-6">
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Words label="Name of the business" value={plan.name} onChange={(v) => edit((p) => { p.name = v })} />
-        <Words label="In one sentence" value={plan.summary} onChange={(v) => edit((p) => { p.summary = v })} />
-      </div>
+      {example ? (
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-[720px]">
+            <p className="label-mono">Invented example</p>
+            <h1 className="display mt-1 text-[40px] lg:text-[54px]">{plan.name}</h1>
+            <p className="mt-2 text-[16px] leading-relaxed text-mist">{plan.summary}</p>
+          </div>
+          <div className="max-w-[320px]">
+            <button onClick={() => onOpen(addFrom(plan))} className="btn btn-primary">Start from this example</button>
+            <p className="mt-1.5 text-[13px] leading-snug text-fog">You keep the texts and prices, to rewrite as your own. Marks, sales and results start empty.</p>
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Words label="Name of the business" value={plan.name} onChange={(v) => edit((p) => { p.name = v })} />
+          <Words label="In one sentence" value={plan.summary} onChange={(v) => edit((p) => { p.summary = v })} />
+        </div>
+      )}
       <Street stages={stages} open={stageId} at={at?.id} onOpen={go} />
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="order-last min-w-0 lg:order-none">
           <h2 ref={heading} tabIndex={-1} className="display scroll-mt-4 text-[40px] outline-none">{stages.indexOf(stage) + 1}. {stage.name}</h2>
           <p className="mb-4 mt-1 text-[15px] text-mist">Clears when: {stage.clears}</p>
-          <StageForm stage={stageId} plan={plan} result={r} edit={edit} />
+          {/* An example can be read but not changed. */}
+          <fieldset disabled={example} className="m-0 min-w-0 border-0 p-0">
+            <StageForm stage={stageId} plan={plan} result={r} edit={edit} />
+          </fieldset>
           {next && <button onClick={() => go(next.id)} className="btn btn-dark mt-5">Next: {next.name}</button>}
         </div>
         <aside className="space-y-4 lg:sticky lg:top-4">
@@ -153,13 +196,13 @@ function PlanPage({ plan, onOpen }: { plan: Plan; onOpen: (id: string | null) =>
               </ul>
             </section>
           )}
-          <div className="flex flex-wrap gap-2">
+          {!example && <div className="flex flex-wrap gap-2">
             <button onClick={() => download(plan)} className="btn btn-outline btn-sm">Export</button>
             <button onClick={() => onOpen(copyPlan(plan.id))} className="btn btn-outline btn-sm">Make a copy</button>
             {removing
               ? <button onClick={() => { removePlan(plan.id); onOpen(null) }} className="btn btn-outline btn-sm !text-flame">Delete {plan.name} for good</button>
               : <button onClick={() => setRemoving(true)} className="btn btn-outline btn-sm">Delete</button>}
-          </div>
+          </div>}
         </aside>
       </div>
     </main>
@@ -190,7 +233,7 @@ function Street({ stages, open, at, onOpen }: { stages: PlanStage[]; open: Stage
 const QUADRANT = { E: 'Employee', S: 'Self-employed', B: 'Business owner' }
 
 function Position({ r, at, onGo }: { r: PlanResult; at?: PlanStage; onGo: (id: StageId) => void }) {
-  const { currency: cur, need } = usePlannerStore((s) => s.settings)
+  const { currency: cur, need } = useNumbers()
   const where = standing(r)
   const bar = (label: string, amount: number) => {
     const share = need > 0 ? Math.max(0, amount / need) : 0

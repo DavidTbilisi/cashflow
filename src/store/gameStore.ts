@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
-import type { GameState, PlayerState, Card, CardType, BoardSpace, NECSTAnswers, TurnEvent, MarketEvent, PlayerHistoryPoint, TurnLogEntry } from '../domain/entities/types'
+import type { GameState, PlayerState, Asset, Card, CardType, BoardSpace, NECSTAnswers, TurnEvent, MarketEvent, PlayerHistoryPoint, TurnLogEntry } from '../domain/entities/types'
 import { ALL_BOARD_SPACES } from '../domain/data/boardSpaces'
 import { DREAMS, FAST_TRACK_BUSINESSES } from '../domain/data/fastTrack'
 import { buildDecks, drawCard } from '../domain/services/cardService'
@@ -275,11 +275,18 @@ function eventCard(title: string, description: string): Card {
   return { id: `evt_${title}`, type: 'event', title, description, effects: [] }
 }
 
+/** What a Market card pays for one asset. */
+function offerFor(asset: Asset, ev: MarketEvent): number {
+  if (ev.priceMultiple) return Math.round(asset.purchasePrice * ev.priceMultiple)
+  if (ev.pricePerShare && asset.shares) return asset.shares * ev.pricePerShare
+  return ev.salePrice ?? 0
+}
+
 /** Assets on the player matching a Market card's sell offer. */
 function matchingSellable(player: PlayerState, ev: MarketEvent) {
   return player.finances.assets
     .filter((a) => (ev.assetName ? a.name === ev.assetName : ev.assetClass ? a.assetClass === ev.assetClass : false))
-    .map((a) => ({ assetId: a.id, assetName: a.name, salePrice: ev.priceMultiple ? Math.round(a.purchasePrice * ev.priceMultiple) : ev.salePrice ?? 0 }))
+    .map((a) => ({ assetId: a.id, assetName: a.name, salePrice: offerFor(a, ev) }))
 }
 
 function businessTaken(state: GameState, spaceId: string): boolean {

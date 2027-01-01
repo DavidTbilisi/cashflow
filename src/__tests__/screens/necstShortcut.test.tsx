@@ -7,6 +7,7 @@ import { useUIStore } from '../../store/uiStore'
 import { STARTING_PROFILES } from '../../domain/data/startingProfiles'
 import { assetCards } from '../../domain/data/cards/assetCards'
 import { bigDealCards } from '../../domain/data/cards/bigDealCards'
+import { smallDealCards } from '../../domain/data/cards/smallDealCards'
 import { decisionCards } from '../../domain/data/cards/decisionCards'
 import { systemCards } from '../../domain/data/cards/systemCards'
 import { computeSummary } from '../../domain/services/financialCalc'
@@ -14,7 +15,7 @@ import type { Card, FinancialStatement } from '../../domain/entities/types'
 
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-const ventures = [...assetCards, ...bigDealCards, ...decisionCards, ...systemCards].filter((c) => c.requiresNECST)
+const ventures = [...assetCards, ...smallDealCards, ...bigDealCards, ...decisionCards, ...systemCards].filter((c) => c.requiresNECST)
 
 let container: HTMLDivElement
 let root: Root
@@ -111,7 +112,10 @@ describe('Ventures the player has to borrow for', () => {
   const loan = () => finances().liabilities.find((l) => l.id === 'bank_loan')?.totalOwed ?? 0
 
   it('covers the plain purchases', () => {
-    expect(purchases.map((c) => c.title)).toEqual(['Small Business Purchase', 'Sandwich Franchise'])
+    expect(purchases.map((c) => c.title)).toEqual([
+      'Small Business Purchase', 'Food Truck', 'Online Course', 'Office Cleaning Firm',
+      'Sandwich Franchise', 'Neighborhood Gym', 'Scheduling Software Company',
+    ])
   })
 
   for (const card of purchases) {

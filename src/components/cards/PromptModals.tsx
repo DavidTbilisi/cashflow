@@ -82,6 +82,7 @@ export function MarketModal() {
       <Actions>
         {(offers ?? []).map((o) => {
           const owed = player.finances.liabilities.find((l) => l.assetId === o.assetId)?.totalOwed ?? 0
+          const asset = player.finances.assets.find((a) => a.id === o.assetId)
           return (
             <button key={o.assetId} onClick={() => sell(o.assetId)} className={CHOICE}>
               <span className="flex items-baseline justify-between gap-3">
@@ -91,6 +92,11 @@ export function MarketModal() {
               <span className="mt-0.5 block text-[13px] text-fog">
                 {formatCurrency(o.salePrice)} offered{owed > 0 && `, less ${formatCurrency(owed)} still owed`}
               </span>
+              {asset && (
+                <span className="block text-[13px] text-fog">
+                  You paid {formatCurrency(asset.purchasePrice)}{asset.shares ? ` for ${asset.shares} shares` : ''}
+                </span>
+              )}
             </button>
           )
         })}

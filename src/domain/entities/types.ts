@@ -204,6 +204,11 @@ export interface PlayerState {
   turnsStuckInRatRace: number
   /** Bankrupt or gone: their turns are skipped while the others play on. */
   out?: boolean
+  /** The turn they went out, and why. */
+  outTurn?: number
+  outReason?: string
+  /** The turn they reached the Fast Track. */
+  fastTrackTurn?: number
   positiveCashFlowTurns: number  // for 'scale' anchor — needs 3 consecutive turns
   bankruptcyCount: number
   handCards: Card[]

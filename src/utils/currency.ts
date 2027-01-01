@@ -5,7 +5,8 @@ export function formatCurrency(amount: number): string {
 }
 
 export function formatShort(amount: number): string {
-  if (Math.abs(amount) >= 1_000_000) return `$${(amount / 1_000_000).toFixed(1)}M`
-  if (Math.abs(amount) >= 1_000) return `$${(amount / 1_000).toFixed(0)}K`
+  if (amount < 0) return `-${formatShort(-amount)}`
+  if (amount >= 1_000_000) return `$${(amount / 1_000_000).toFixed(1)}M`
+  if (amount >= 1_000) return `$${(amount / 1_000).toFixed(0)}K`
   return formatCurrency(amount)
 }

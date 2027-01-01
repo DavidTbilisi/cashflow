@@ -40,3 +40,9 @@ describe('formatShort', () => {
     expect(formatShort(1_000_000)).toBe('$1.0M')
   })
 })
+
+describe('formatShort below zero', () => {
+  it('puts the minus sign before the dollar sign', () => {
+    expect([-351_000, -1_500_000, -40].map(formatShort)).toEqual(['-$351K', '-$1.5M', '-$40'])
+  })
+})

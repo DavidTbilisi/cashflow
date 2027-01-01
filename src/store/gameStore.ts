@@ -21,7 +21,7 @@ import {
 } from '../domain/services/financialCalc'
 import { evaluateWinConditions, canEnterFastTrack, countTrappedTurn, BANKRUPT_REASON } from '../domain/rules/winRules'
 import { canBeRescued, openEnvelopes, rescueLoan, rescueSales, sellToBank } from '../domain/rules/bankruptcy'
-import { scoreNECST } from '../domain/rules/necstTest'
+import { dealVenture, judgeVenture, misreadNotes, ventureLoss } from '../domain/rules/necstTest'
 import { isProductocracy, applyProductocracyBonus } from '../domain/rules/productocracy'
 import { allocatePayday, distributeProfit, currentQuarter } from '../domain/rules/profitFirst'
 import type { StartingProfile } from '../domain/data/startingProfiles'
@@ -375,7 +375,7 @@ function routeLanding(state: GameState, space: BoardSpace): GameState {
       const type = space.cardDeckFilter?.[0] ?? 'decision_temptation'
       const { card, decks } = drawFrom(type)
       if (!card) return endCheck({ ...state, drawDecks: decks })
-      return { ...state, activeCard: card, currentTurnPhase: 'action', drawDecks: decks }
+      return { ...state, activeCard: dealVenture(card, state.rngSeed, state.turn), currentTurnPhase: 'action', drawDecks: decks }
     }
 
     case 'baby': {
@@ -684,7 +684,7 @@ export const useGameStore = create<GameStore>()(
 
     resolveNECST: (answers, useSocialDiscount = false) => {
       const { game } = get()
-      if (!game || !game.activeCard) return
+      if (!game || !game.activeCard?.requiresNECST) return
       const idx = game.currentPlayerIndex
       const card = game.activeCard
       const discardedPiles = card.type !== 'event'
@@ -695,23 +695,25 @@ export const useGameStore = create<GameStore>()(
       let player = game.players[idx]
       // Social Capital sink: spend SC to have an advisor vouch — lowers the bar by 1.
       const discountApplies = useSocialDiscount && baseThreshold > 1 && player.socialCapital >= NECST_DISCOUNT_COST
-      if (discountApplies) {
+      const threshold = discountApplies ? baseThreshold - 1 : baseThreshold
+      const { outcome, held, misread } = judgeVenture(card, answers, threshold)
+      const passed = outcome === 'works'
+      // Nobody calls in a favor for a venture they turn down.
+      if (discountApplies && outcome !== 'turned_down') {
         player = applyCardEffect(player, { type: 'spend_social', amount: NECST_DISCOUNT_COST }, game.turn)
       }
-      const threshold = discountApplies ? baseThreshold - 1 : baseThreshold
-      const { passed } = scoreNECST(answers, threshold)
 
       // Productocracy: a perfect (all-5) CENTS pass on a productocracy card yields a
       // self-selling asset with boosted passive income. The discount can't buy this —
       // it requires genuinely clearing all five commandments.
-      const perfect = card.productocracy === true && isProductocracy(answers)
+      const perfect = card.productocracy === true && passed && isProductocracy(card.necstTruth ?? answers)
 
       // Short on cash: the bank lends the rest, but only once the venture has passed.
       const { downPayment, borrowAmount } = dealFinancing(player, card)
       const borrows = passed && borrowAmount > 0
       if (borrows) player = takeBankLoan(player, borrowAmount)
 
-      for (const effect of card.effects) {
+      for (const effect of outcome === 'turned_down' ? [] : card.effects) {
         if (effect.type === 'necst_gate') {
           const branch = passed
             ? applyProductocracyBonus(effect.onPass, perfect)
@@ -726,7 +728,15 @@ export const useGameStore = create<GameStore>()(
       }
       let state = setPlayer({ ...game, discardPiles: discardedPiles }, idx, player)
       if (borrows) state = appendLog(state, borrowBuyEntry(game, player, card, downPayment, borrowAmount))
-      set({ game: fresh({ ...endCheck(state), activeNECSTAnswers: answers }) })
+      const [title, description] =
+        outcome === 'works' ? ['The venture works', `${held} of 5 criteria held.${perfect ? ' It sells itself, so it earns half as much again.' : ''}`]
+          : outcome === 'fails' ? ['The venture fails', `Only ${held} of 5 criteria held, and it needed ${threshold}. You lose ${formatCurrency(ventureLoss(card))}.`]
+            : ['You turned it down', held >= threshold ? `It would have worked: ${held} of 5 criteria held.` : `Good call. Only ${held} of 5 criteria held, and it needed ${threshold}.`]
+      const result: Card = {
+        ...eventCard(title, description),
+        notes: misread.length > 0 ? misreadNotes(card, misread) : ['You read all five correctly.'],
+      }
+      set({ game: fresh({ ...endCheck(state), activeCard: result, currentTurnPhase: 'action', activeNECSTAnswers: answers }) })
     },
 
     chooseDeal: (size) => {
@@ -738,7 +748,7 @@ export const useGameStore = create<GameStore>()(
         set({ game: fresh(endCheck({ ...game, drawDecks: { ...game.drawDecks, [type]: deck } })) })
         return
       }
-      set({ game: fresh({ ...game, activeCard: card, currentTurnPhase: 'action', drawDecks: { ...game.drawDecks, [type]: deck } }) })
+      set({ game: fresh({ ...game, activeCard: dealVenture(card, game.rngSeed, game.turn), currentTurnPhase: 'action', drawDecks: { ...game.drawDecks, [type]: deck } }) })
     },
 
     acceptCharity: () => {

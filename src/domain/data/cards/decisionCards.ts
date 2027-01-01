@@ -39,7 +39,7 @@ export const decisionCards: Card[] = [
           { type: 'cash_loss', amount: 15000 },
           { type: 'gain_income', monthlyAmount: 800, label: 'Venture income', isPassive: false },
         ],
-        onFail: [{ type: 'cash_loss', amount: 3000 }],
+        onFail: [{ type: 'cash_loss', amount: 7500 }],
       },
     ],
     lesson: 'A venture without passing the NECST test is a donation disguised as an investment.',

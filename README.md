@@ -93,6 +93,9 @@ turns rolling and moving.
 - **Charity** — donate 10% of income to roll extra dice for the next few turns.
 - **Downsized** — pay your total expenses and lose turns.
 - **Anchor milestones** + decision/build/obstacle **card draws** (the custom layer).
+- **Ventures** — businesses and products come with the **NECST test**: one fact for each of the
+  five criteria, and you judge which really hold. Going ahead with a weak venture costs you money;
+  turning one down is free. The facts change each time (`src/domain/data/ventureFacts.ts`).
 
 Leave the Rat Race once your **passive income exceeds your total expenses**; your
 buyout sets your *CASHFLOW Day* income to 100× passive income.

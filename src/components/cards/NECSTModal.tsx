@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NECST_QUESTIONS } from '../../domain/rules/necstTest'
+import { NECST_QUESTIONS, ventureFacts, ventureLoss } from '../../domain/rules/necstTest'
 import { CENTS_ORDER, CENTS_LABELS, isProductocracy } from '../../domain/rules/productocracy'
 import { NECST_DISCOUNT_COST } from '../../domain/services/socialService'
 import { dealFinancing } from '../../domain/services/financialCalc'
@@ -34,6 +34,8 @@ export function NECSTModal() {
   const discountActive = useDiscount && canDiscount
   const threshold = discountActive ? baseThreshold - 1 : baseThreshold
   const passes = score >= threshold
+  const facts = card ? ventureFacts(card) : null
+  const loss = card ? ventureLoss(card) : 0
   const borrowAmount = player && card ? dealFinancing(player, card).borrowAmount : 0
 
   const handleSubmit = () => {
@@ -45,12 +47,16 @@ export function NECSTModal() {
     <DecisionPanel label={isProducto ? 'Productocracy venture' : 'Venture evaluation'} title={isProducto ? 'CENTS test' : 'NECST test'}>
       <DecisionText>
         {isProducto
-          ? 'Clear all five CENTS commandments to build a productocracy, a product that sells itself.'
-          : `Answer honestly. The venture goes ahead if it meets ${threshold} of 5 criteria.`}
+          ? 'A product sells itself only when all five CENTS commandments hold.'
+          : `A sound venture meets at least ${threshold} of 5 criteria.`}{' '}
+        Tick the ones the facts really support.
       </DecisionText>
+      <p className="mt-2 text-[14px] leading-relaxed text-mist">
+        Go ahead with a weak one and you lose {formatCurrency(loss)}. Turning it down is free.
+      </p>
       {borrowAmount > 0 && (
         <p className="mt-2 text-[14px] leading-relaxed text-mist">
-          If it passes, you borrow {formatCurrency(borrowAmount)} from the bank and buy it. If not, you borrow nothing.
+          If it works, you borrow {formatCurrency(borrowAmount)} from the bank and buy it. If not, you borrow nothing.
         </p>
       )}
 
@@ -64,7 +70,8 @@ export function NECSTModal() {
               className="mt-0.5 h-[18px] w-[18px] flex-shrink-0 accent-pine"
             />
             <span className="text-[14px] leading-snug text-mist">
-              <span className="font-semibold capitalize text-snow">{isProducto ? CENTS_LABELS[key].label : key}.</span> {question}
+              <span className="font-semibold capitalize text-snow">{isProducto ? CENTS_LABELS[key].label : key}.</span> {facts?.[key] ?? question}
+              {facts && <span className="mt-0.5 block text-[13px] text-fog">{question}</span>}
             </span>
           </label>
         ))}
@@ -73,7 +80,7 @@ export function NECSTModal() {
       {isProducto && (
         <p className={`mt-3 text-[13px] leading-snug ${perfect ? 'font-medium text-seafoam' : 'text-fog'}`}>
           {perfect
-            ? 'All five hold. The product sells itself and earns extra passive income.'
+            ? 'If all five really hold, it sells itself and earns extra passive income.'
             : 'A productocracy needs all five. With one weak spot it still depends on advertising.'}
         </p>
       )}
@@ -92,12 +99,12 @@ export function NECSTModal() {
 
       <Actions>
         <p className="flex items-baseline justify-between text-[14px]">
-          <span className="text-fog">Criteria met</span>
+          <span className="text-fog">You ticked</span>
           <span className="money" style={{ color: passes ? 'var(--color-seafoam)' : 'var(--color-flame)' }}>
-            {score} of {NECST_QUESTIONS.length} · {passes ? 'goes ahead' : 'does not pass'}
+            {score} of {NECST_QUESTIONS.length} · {passes ? 'enough to go ahead' : `${threshold} needed`}
           </span>
         </p>
-        <button onClick={handleSubmit} className="btn btn-primary w-full">Submit answers</button>
+        <button onClick={handleSubmit} className="btn btn-primary w-full">{passes ? 'Go ahead' : 'Turn it down'}</button>
       </Actions>
     </DecisionPanel>
   )

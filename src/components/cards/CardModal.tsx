@@ -77,6 +77,11 @@ export function CardModal({ card }: Props) {
   return (
     <DecisionPanel label={label} title={card.title}>
       <DecisionText>{card.description}</DecisionText>
+      {card.notes && (
+        <ul className="mt-3 space-y-1.5 border-t border-rim pt-3 text-[14px] leading-relaxed text-mist">
+          {card.notes.map((note) => <li key={note}>{note}</li>)}
+        </ul>
+      )}
       {isDoodad && (
         <p className="mt-1.5 text-[13px] text-fog">
           {isNeed ? 'You have to pay this one.' : 'You can walk away from this one.'}

@@ -71,7 +71,7 @@ export const systemCards: Card[] = [
           },
         ],
         // Fail = you shipped, but it still needs paid ads to move: sunk build cost, no asset.
-        onFail: [{ type: 'cash_loss', amount: 1500 }],
+        onFail: [{ type: 'cash_loss', amount: 3000 }],
       },
     ],
     lesson:
@@ -106,7 +106,7 @@ export const systemCards: Card[] = [
             },
           },
         ],
-        onFail: [{ type: 'cash_loss', amount: 1000 }],
+        onFail: [{ type: 'cash_loss', amount: 2000 }],
       },
     ],
     lesson:

@@ -311,12 +311,16 @@ export interface Card {
   marketEvent?: MarketEvent
   requiresNECST?: boolean
   necstPassThreshold?: number
+  /** Which criteria a drawn venture really meets. Dealt with the card, and hidden until the player has judged it. */
+  necstTruth?: NECSTAnswers
   /** Productocracy opportunity: a perfect (all-5) CENTS pass yields a self-selling asset. */
   productocracy?: boolean
   effects: CardEffect[]
   /** A card with two real outcomes: accepting applies `effects`, declining applies `declineEffects`. */
   choice?: { accept: string; decline: string; declineEffects: CardEffect[] }
   lesson?: string
+  /** Extra lines under the description. */
+  notes?: string[]
   /** Links the card to a Wealth Codex principle (see domain/data/principles.ts). */
   principleId?: string
   /** Lifestyle expense sub-category: 'need' = mandatory (no decline); 'want' = discretionary (can be passed). */

@@ -88,6 +88,7 @@ turns rolling and moving.
 
 - **Pay Check** — collect your monthly cash flow.
 - **Opportunity** — choose a **Small Deal** (≤ $5k) or **Big Deal** (≥ $6k) to invest in.
+  The same stock, house or building turns up at different prices, so compare before you buy.
 - **The Market** — sell a matching asset at the offered price.
 - **Doodad** — an unavoidable one-off expense.
 - **Charity** — donate 10% of income to roll extra dice for the next few turns.

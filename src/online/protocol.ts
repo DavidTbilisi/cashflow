@@ -7,7 +7,7 @@ import { DREAMS } from '../domain/data/fastTrack'
 import { pilesOf, rebuildDecks } from '../domain/services/cardService'
 
 /** Raise when messages change, so an out-of-date page asks for a refresh instead of misbehaving. */
-export const PROTOCOL = 4
+export const PROTOCOL = 5
 export const MAX_PLAYERS = 4
 
 /** What a player chooses about themselves. `job` is an index into STARTING_PROFILES. */

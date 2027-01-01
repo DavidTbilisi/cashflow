@@ -105,6 +105,8 @@ export interface Asset {
   assetClass: AssetClass
   purchasePrice: number
   currentValue: number
+  /** Stocks: how many shares, so the Market can quote a price per share. */
+  shares?: number
   monthlyPassiveIncome: number
   monthlyExpense: number
   leverageUsed: boolean
@@ -292,12 +294,12 @@ export interface MarketEvent {
   assetClass?: AssetClass
   /** …or specifically the asset matching this name (e.g. a stock symbol). */
   assetName?: string
-  /** Sale price per asset (real estate/business) or per share (stocks). */
+  /** Sale price for the whole asset. With pricePerShare, used only for stock bought before shares were counted. */
   salePrice?: number
   /** Instead of a fixed price: this many times what the asset cost. */
   priceMultiple?: number
-  /** True when salePrice is per share and applies to the asset's currentValue basis. */
-  perShare?: boolean
+  /** Stocks: what each share sells for. */
+  pricePerShare?: number
 }
 
 export interface Card {

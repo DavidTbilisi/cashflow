@@ -27,6 +27,12 @@ state-derived ones; card `principleId`s handle the rest.
 Every principle has its own picture (`src/assets/rules/<principle id>.webp`), gray until the
 principle is discovered. A new principle needs one too; `principleArt.test.ts` checks that.
 
+**Plan your own business** (main menu) turns the same ideas on a real business. Six stages, each cleared
+by what has happened rather than by hope: check the idea, count the money, make the first sale, build
+the offers, hand it over, decide. The rules are in `src/domain/planner/`, the page in
+`src/screens/PlannerScreen.tsx`. Plans and personal numbers stay in `localStorage`; they can be exported
+and imported as `.business.json` files.
+
 The Codex also has 48 **practice decisions** (`src/domain/data/practiceCases.ts` +
 `src/screens/PracticeScreen.tsx`): a short situation, two choices and what each one leads to.
 They use their own numbers and never change your game, but the choice that shows a principle

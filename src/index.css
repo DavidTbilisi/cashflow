@@ -255,6 +255,13 @@ button:disabled { cursor: not-allowed; }
   .board-tile-label { font-size: 10px; letter-spacing: -0.02em; }
 }
 
+/* ═══ Planner: the stages in a row, or two across on a phone ══════════════ */
+.board-street {
+  display: grid; gap: 4px; padding: 8px; grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--board-ring); border: 1px solid var(--board-edge); border-radius: 15px;
+}
+@media (min-width: 768px) { .board-street { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
 /* ═══ Tutorial spotlight + coach ══════════════════════════════════════════ */
 @keyframes tutorial-ring-pulse {
   0%, 100% { box-shadow: 0 0 0 9999px rgba(24,40,34,0.42), 0 0 0 3px rgba(217,244,131,0.55); }

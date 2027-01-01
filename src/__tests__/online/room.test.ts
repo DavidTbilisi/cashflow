@@ -279,3 +279,46 @@ describe('codes and checks', () => {
     expect(checkAction(g, 'removePlayer' as never, ['p0'])).toBeNull()
   })
 })
+
+describe('trading online', () => {
+  const shop = { id: 'shop', name: 'Shop', assetClass: 'business' as const, purchasePrice: 2000, currentValue: 2000, monthlyPassiveIncome: 100, monthlyExpense: 0, leverageUsed: false, liabilityAmount: 0, acquiredAtTurn: 1, cardId: '' }
+  const owners = () => table().players.map((p) => p.finances.assets.length)
+
+  it('only the friend who was asked can answer, outside their turn', async () => {
+    const anna = await friend('Anna')
+    const ben = await friend('Ben')
+    room().startGame()
+    await flush()
+    useGameStore.setState({ game: { ...table(), players: table().players.map((p, i) => (i ? p : { ...p, finances: { ...p.finances, assets: [shop] } })) } })
+    useGameStore.getState().offerTrade({ to: 'p1', give: ['shop'], get: [], cash: -100 })
+    await flush()
+    expect(anna.game!.trade).toMatchObject({ from: 'p0', to: 'p1' })
+
+    ben.me.act('answerTrade', [true])
+    useGameStore.getState().answerTrade(true) // the host made the offer, so can't accept it either
+    anna.me.act('withdrawTrade', [])
+    await flush()
+    expect(owners()).toEqual([1, 0, 0])
+    expect(table().trade).toBeTruthy()
+
+    anna.me.act('answerTrade', [true])
+    await flush()
+    expect(owners()).toEqual([0, 1, 0])
+    expect(anna.game!.players[1].finances.assets[0].name).toBe('Shop')
+    expect(ben.game!.trade).toBeNull()
+  })
+
+  it('a friend can make the offer on their own turn', async () => {
+    const anna = await friend('Anna')
+    room().startGame()
+    await flush()
+    hostTurn()
+    useGameStore.setState({ game: { ...table(), players: table().players.map((p, i) => (i ? p : { ...p, finances: { ...p.finances, assets: [shop] } })) } })
+    await flush()
+    anna.me.act('offerTrade', [{ to: 'p0', give: [], get: ['shop'], cash: 100 }])
+    await flush()
+    expect(table().trade).toMatchObject({ from: 'p1', to: 'p0' })
+    useGameStore.getState().answerTrade(true)
+    expect(owners()).toEqual([0, 1])
+  })
+})

@@ -48,6 +48,8 @@ export function useShortcutEngine(): ActiveShortcut[] {
       debugGiveMoney: s.debugGiveMoney,
       debugForceTrack: s.debugForceTrack,
       openNecst: () => useUIStore.getState().openModal('necst'),
+      openTrade: () => useUIStore.getState().openModal('trade'),
+      closeTrade: () => useUIStore.getState().closeModal(),
     }
   }, [])
 

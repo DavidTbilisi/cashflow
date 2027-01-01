@@ -2,10 +2,11 @@ import { create } from 'zustand'
 import { STARTING_PROFILES } from '../domain/data/startingProfiles'
 import { DREAMS } from '../domain/data/fastTrack'
 import { initDice } from '../domain/services/diceService'
+import { mayAct } from '../domain/rules/trading'
 import { runUngated, setActionGate, useGameStore, type TurnAction } from '../store/gameStore'
 import { randomSeed } from '../utils/randomSeed'
 import { RoomGuest } from './guest'
-import { RoomHost, type GamePort, type RoomRecord } from './host'
+import { RoomHost, playerIdFor, type GamePort, type RoomRecord } from './host'
 import { checkForUpdate } from '../pwa'
 import { adoptGame, cleanProfile, makeCode, type Profile, type RefusedReason, type RoomPhase, type Seat } from './protocol'
 import { peerTransport, type ConnectError, type Transport } from './transport'
@@ -123,10 +124,10 @@ export const useRoomStore = create<RoomState>((set, get) => {
     set({ ...EMPTY, error })
   }
 
-  const myTurn = () => {
+  const iMay = (action: string) => {
     const { seats, mySeatId, phase } = get()
     const game = useGameStore.getState().game
-    return phase === 'playing' && !!game && seats[game.currentPlayerIndex]?.id === mySeatId
+    return phase === 'playing' && !!game && !!mySeatId && mayAct(game, playerIdFor(seats, mySeatId), action)
   }
 
   /** `wanted` is asked once the room is open, in case this player left in the meantime. */
@@ -147,7 +148,7 @@ export const useRoomStore = create<RoomState>((set, get) => {
     host = room
     forget(sessionStorage, JOINED_KEY)
     setAddress(null)
-    setActionGate((name) => !name.startsWith('debug') && myTurn())
+    setActionGate((name) => !name.startsWith('debug') && iMay(name))
     stopWatching = useGameStore.subscribe((s) => s.game, () => {
       room.shareGame()
       write(localStorage, ROOM_KEY, room.record())
@@ -177,7 +178,7 @@ export const useRoomStore = create<RoomState>((set, get) => {
     guest = me
     setActionGate((name, args) => {
       // Never runs here: the host does it and sends back the new table.
-      if (!name.startsWith('debug') && myTurn() && !get().reconnecting) me.act(name as TurnAction, args)
+      if (!name.startsWith('debug') && iMay(name) && !get().reconnecting) me.act(name as TurnAction, args)
       return false
     })
     return me

@@ -1,5 +1,6 @@
 import type { GameState } from '../domain/entities/types'
 import type { TurnAction } from '../store/gameStore'
+import { mayAct } from '../domain/rules/trading'
 import {
   checkAction, cleanProfile, nextHosts, shareGame, MAX_PLAYERS, PROTOCOL,
   type GuestMessage, type HostMessage, type Profile, type RoomPhase, type Seat,
@@ -175,9 +176,9 @@ export class RoomHost {
         return
       case 'act': {
         const game = this.game.get()
-        const theirTurn = game && guest.seatId && game.players[game.currentPlayerIndex].id === playerIdFor(this.seats, guest.seatId)
+        const allowed = game && guest.seatId && mayAct(game, playerIdFor(this.seats, guest.seatId), m.name)
         // An action based on an older table (a double tap, say) is dropped; they get the current one.
-        const args = theirTurn && m.rev === this.rev ? checkAction(game, m.name, m.args) : null
+        const args = allowed && m.rev === this.rev ? checkAction(game, m.name, m.args) : null
         if (args) this.game.run(m.name, args)
         else if (game) this.sendGame(guest)
         return

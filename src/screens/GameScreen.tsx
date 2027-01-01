@@ -6,6 +6,8 @@ import { OpponentsStrip } from '../components/players/OpponentsStrip'
 import { CardModal } from '../components/cards/CardModal'
 import { NECSTModal } from '../components/cards/NECSTModal'
 import { DealChooser, CharityModal, MarketModal, PurchaseModal, RescueModal } from '../components/cards/PromptModals'
+import { TradeAnswer, TradeBuilder, TradeWaiting } from '../components/cards/TradePanels'
+import { tradePartners } from '../domain/rules/trading'
 import { NeighborhoodBoard } from '../components/board/NeighborhoodBoard'
 import { TurnLog } from '../components/board/TurnLog'
 import { RoomBar } from '../components/online/RoomBar'
@@ -28,16 +30,27 @@ function useDecision(): ReactNode {
   const phase = useGameStore((s) => s.game?.currentTurnPhase)
   const activeCard = useGameStore((s) => s.game?.activeCard)
   const pendingPurchase = useGameStore((s) => s.game?.pendingPurchase)
+  const turn = useGameStore((s) => s.game?.turn)
+  const trade = useGameStore((s) => s.game?.trade)
+  const answerer = useGameStore((s) => s.game?.players.findIndex((p) => p.id === s.game?.trade?.to && p.isHuman) ?? -1)
+  const canTrade = useGameStore((s) => !!s.game && tradePartners(s.game).length > 0)
+  const tradeOpen = useUIStore((s) => s.modalOpen === 'trade')
   const necstOpen = useUIStore((s) => s.modalOpen === 'necst')
   const closeModal = useUIStore((s) => s.closeModal)
-  const { canAct } = useTurn()
+  const { canAct, online, me } = useTurn()
 
   // The test belongs to one card. If that card goes (the host skipped the turn), so does the test.
   useEffect(() => {
     if (!activeCard) closeModal()
   }, [activeCard, closeModal])
+  // An unfinished offer belongs to the turn it was started in.
+  useEffect(() => closeModal, [turn, closeModal])
 
+  // Someone else's turn, but the offer on the table is for this player.
+  if (trade && answerer >= 0 && (!online || me === answerer)) return <TradeAnswer />
   if (!canAct) return null
+  if (trade) return <TradeWaiting />
+  if (tradeOpen && canTrade) return <TradeBuilder />
   if (necstOpen && activeCard) return <NECSTModal />
   if (phase === 'choose_deal') return <DealChooser />
   if (phase === 'charity_prompt') return <CharityModal />
@@ -53,7 +66,11 @@ export function GameScreen({ onMenu }: { onMenu?: () => void }) {
   const codexFocus = useUIStore((s) => s.codexFocus)
   const setGameView = useUIStore((s) => s.setGameView)
   const decision = useDecision()
-  const { canAct } = useTurn()
+  const { canAct, me } = useTurn()
+  const offered = useGameStore((s) => !!s.game?.trade && s.game.players[me]?.id === s.game.trade.to)
+
+  // Everyone waits for the answer, so bring the offer up from whatever page this player is on.
+  useEffect(() => { if (offered) setGameView('table') }, [offered, setGameView])
 
   // Every game opens on the board, whatever page the last one ended on.
   useEffect(() => setGameView('table'), [setGameView])

@@ -52,6 +52,7 @@ export type TurnPhase =
   | 'charity_prompt' // landed on Charity — opt in or skip
   | 'market_prompt' // landed on The Market — sell matching assets or pass
   | 'action' // a card / decision modal is open
+  | 'trade' // an offer is open, and the other player has to answer it
   | 'rescue' // about to go bankrupt: borrow, sell to the bank, or give up
   | 'end_check'
 
@@ -115,6 +116,8 @@ export interface Asset {
   isProductocracy?: boolean
   acquiredAtTurn: number
   cardId: string
+  /** Came from another player, so purchasePrice is what its first owner paid. */
+  traded?: boolean
 }
 
 // ── Financial statements ──────────────────────────────────────────────────
@@ -338,6 +341,25 @@ export interface Card {
   lifestyleCategory?: 'need' | 'want'
 }
 
+// ── Trading ───────────────────────────────────────────────────────────────
+
+export interface TradeOffer {
+  /** The player asked to trade. */
+  to: string
+  /** Asset ids the player offering hands over, and the ones they want. */
+  give: string[]
+  get: string[]
+  /** Cash the player offering adds. Below zero, they ask for it instead. */
+  cash: number
+}
+
+/** An offer waiting for an answer. */
+export interface Trade extends TradeOffer {
+  from: string
+  /** The step of the turn to go back to. */
+  resume: TurnPhase
+}
+
 // ── Game ──────────────────────────────────────────────────────────────────
 
 export type GameStatus =
@@ -367,6 +389,9 @@ export interface GameState {
   /** Markers left when a player lands on another's chosen Dream — each adds 100% to that Dream's cost. Keyed by dreamId. */
   dreamMarkers: Record<string, number>
   lastDiceRoll: number[] | null
+  trade?: Trade | null
+  /** Trades offered so far this turn. */
+  offersMade?: number
   /** True once the player has already negotiated the active Doodad this turn. */
   doodadNegotiated: boolean
   winnerId: string | null

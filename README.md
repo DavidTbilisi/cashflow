@@ -111,6 +111,12 @@ buyout sets your *CASHFLOW Day* income to 100× passive income.
 - **Dreams** — buy your chosen Dream to win.
 - **Tax Audit / Lawsuit** — lose half your cash; **Divorce** — lose all of it.
 
+**Trading** — on your turn, before you roll or before you end it, offer another player a trade:
+any mix of assets and cash, with at least one asset in it. Both of you must be in the Rat Race.
+A loan moves with its asset, along with the income. You have three offers a turn. It's also a way
+out of a bankruptcy. Online, the other player answers on their own device. Computers answer offers
+but don't make any, and say how much more they wanted. The rules are in `src/domain/rules/trading.ts`.
+
 ### Playing with others
 
 - **Against computers:** *New game*, then *Add a computer* (up to three) and choose its skill. The

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
-import type { GameState, PlayerState, Asset, Card, CardType, ComputerLevel, BoardSpace, NECSTAnswers, TurnEvent, MarketEvent, PlayerHistoryPoint, TurnLogEntry } from '../domain/entities/types'
+import type { GameState, PlayerState, TradeOffer, Asset, Card, CardType, ComputerLevel, BoardSpace, NECSTAnswers, TurnEvent, MarketEvent, PlayerHistoryPoint, TurnLogEntry } from '../domain/entities/types'
 import { ALL_BOARD_SPACES } from '../domain/data/boardSpaces'
 import { DREAMS, FAST_TRACK_BUSINESSES } from '../domain/data/fastTrack'
 import { buildDecks, drawCard } from '../domain/services/cardService'
@@ -21,6 +21,7 @@ import {
 } from '../domain/services/financialCalc'
 import { evaluateWinConditions, canEnterFastTrack, countTrappedTurn, BANKRUPT_REASON } from '../domain/rules/winRules'
 import { canBeRescued, openEnvelopes, rescueLoan, rescueSales, sellToBank } from '../domain/rules/bankruptcy'
+import { OFFERS_PER_TURN, afterTrade, tradePartners, tradeProblem, tradeSides } from '../domain/rules/trading'
 import { dealVenture, judgeVenture, misreadNotes, ventureLoss } from '../domain/rules/necstTest'
 import { isProductocracy, applyProductocracyBonus } from '../domain/rules/productocracy'
 import { allocatePayday, distributeProfit, currentQuarter } from '../domain/rules/profitFirst'
@@ -40,7 +41,7 @@ export const TURN_ACTIONS = [
   'dispatch', 'negotiateDoodad', 'rollDiceWith', 'resolveCard', 'resolveNECST', 'chooseDeal',
   'acceptCharity', 'declineCharity', 'sellMarketAsset', 'passMarket', 'buyPending',
   'neutralizeDreamMarker', 'skipPending', 'takeLoan', 'payOffDebt', 'moveToFastTrack', 'borrowAndBuy',
-  'takeRescueLoan', 'sellToBank', 'giveUp',
+  'takeRescueLoan', 'sellToBank', 'giveUp', 'offerTrade', 'answerTrade', 'withdrawTrade',
 ] as const
 export type TurnAction = (typeof TURN_ACTIONS)[number]
 const DEBUG_ACTIONS = ['debugSetDice', 'debugGiveMoney', 'debugForceTrack'] as const
@@ -106,6 +107,11 @@ interface GameStore {
   sellToBank: (assetId: string) => void
   /** About to go bankrupt: accept it. */
   giveUp: () => void
+  /** Offer another player a trade. Play waits for their answer. */
+  offerTrade: (offer: TradeOffer) => void
+  /** The player asked says yes or no. `why` is a computer's reason for saying no. */
+  answerTrade: (accepted: boolean, why?: string) => void
+  withdrawTrade: () => void
   /** Move on without playing the current player's turn. */
   skipTurn: () => void
   /** Take a player out of the game; the others play on. */
@@ -222,11 +228,19 @@ function nextTurn(state: GameState): GameState {
     pendingPurchase: null,
     marketOffer: null,
     doodadNegotiated: false,
+    trade: null,
+    offersMade: 0,
   })
 }
 
+/** Put an offer away and go back to where the turn was. */
+function closeTrade(state: GameState): GameState {
+  return state.trade ? { ...state, currentTurnPhase: state.trade.resume, trade: null } : state
+}
+
 /** Take a player out. If only one is left at a shared table, that player wins. With only computers left, the game is over. */
-function dropPlayer(state: GameState, playerId: string, why: string): GameState {
+function dropPlayer(before: GameState, playerId: string, why: string): GameState {
+  const state = before.trade && [before.trade.from, before.trade.to].includes(playerId) ? closeTrade(before) : before
   const idx = state.players.findIndex((p) => p.id === playerId)
   const player = state.players[idx]
   const dropped = appendLog(setPlayer(state, idx, { ...player, out: true, outTurn: state.turn, outReason: why }), {
@@ -869,7 +883,7 @@ export const useGameStore = create<GameStore>()(
 
     takeLoan: (amount) => {
       const { game } = get()
-      if (!game) return
+      if (!game || game.trade) return
       const idx = game.currentPlayerIndex
       const player = game.players[idx]
       if (player.boardTrack !== 'rat_race') return // no borrowing on the Fast Track
@@ -908,9 +922,49 @@ export const useGameStore = create<GameStore>()(
       set({ game: done }); autosave(done)
     },
 
+    offerTrade: (offer) => {
+      const { game } = get()
+      if (!game || !tradePartners(game).some((p) => p.id === offer.to) || tradeProblem(game, offer)) return
+      set({
+        game: fresh({
+          ...game,
+          currentTurnPhase: 'trade',
+          trade: { to: offer.to, give: offer.give, get: offer.get, cash: offer.cash, from: game.players[game.currentPlayerIndex].id, resume: game.currentTurnPhase },
+          offersMade: (game.offersMade ?? 0) + 1,
+        }),
+      })
+    },
+
+    answerTrade: (accepted, why) => {
+      const { game } = get()
+      if (!game?.trade || game.currentTurnPhase !== 'trade') return
+      const { trade } = game
+      const state = closeTrade(game)
+      const to = state.players.findIndex((p) => p.id === trade.to)
+      const partner = state.players[to]
+      const what = `trade_${game.offersMade}`
+      if (!accepted || tradeProblem(state, trade)) {
+        const left = OFFERS_PER_TURN - (game.offersMade ?? 0)
+        const more = left > 0 ? '' : ' That was the last offer this turn.'
+        set({ game: fresh(moneyNote(state, what, 0, `offered ${partner.name} a trade, and ${partner.name} said no.${why ? ` ${why}` : ''}${more}`)) })
+        return
+      }
+      const idx = state.currentPlayerIndex
+      const { given, gotten } = tradeSides(state, trade)
+      const [me, them] = afterTrade(state.players[idx], partner, trade, state.turn)
+      const traded = moneyNote(setPlayer(setPlayer(state, idx, me), to, them), what, -trade.cash, `traded with ${partner.name}: gave ${given}, got ${gotten}`)
+      // A trade can also be the way out of bankruptcy.
+      set({ game: fresh(trade.resume === 'rescue' && !checkBankruptcy(me.finances) ? endCheck(traded) : traded) })
+    },
+
+    withdrawTrade: () => {
+      const { game } = get()
+      if (game?.trade) set({ game: fresh(closeTrade(game)) })
+    },
+
     payOffDebt: (liabilityId, units = 1) => {
       const { game } = get()
-      if (!game) return
+      if (!game || game.trade) return
       const idx = game.currentPlayerIndex
       set({ game: fresh(setPlayer(game, idx, payOffLiability(game.players[idx], liabilityId, units))) })
     },

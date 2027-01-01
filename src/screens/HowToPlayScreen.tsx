@@ -27,6 +27,7 @@ const STEPS: Array<[string, string]> = [
   ['Roll and move', 'Roll the die with Space or the Roll button, then move clockwise.'],
   ['Resolve the space', 'Each space brings something: a deal, an expense, a paycheck.'],
   ['Decide', 'Buy the asset, pay the expense, or pass. Watch your cash and cash flow.'],
+  ['Trade, if you like', 'On your turn in the Rat Race, offer another player a trade: assets, cash or both. They can say no.'],
   ['End your turn', 'Press Enter and play passes on.'],
 ]
 
@@ -88,7 +89,7 @@ export function HowToPlayScreen({ onBack, onStartTutorial }: Props) {
             <div className="rounded-[10px] bg-blush p-4">
               <p className="mb-1 text-[15px] font-semibold text-flame">You lose</p>
               <p className="text-[14px] leading-relaxed text-mist">
-                Go bankrupt: out of cash, owing more than you own, and unable to borrow or sell your way out. The bank only lends while your cash flow stays above zero, and pays half of what you put down on an asset. Or end three of your turns in a row in the Rat Race without positive cash flow.
+                Go bankrupt: out of cash, owing more than you own, and unable to borrow or sell your way out. The bank only lends while your cash flow stays above zero, and pays half of what was put down on an asset, so try selling to another player first. Or end three of your turns in a row in the Rat Race without positive cash flow.
               </p>
             </div>
           </div>

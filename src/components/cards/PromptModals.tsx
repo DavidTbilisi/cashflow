@@ -6,6 +6,7 @@ import { DREAMS } from '../../domain/data/fastTrack'
 import { formatCurrency } from '../../utils/currency'
 import { KbdHint } from '../ui/KbdHint'
 import { useShortcutBadge } from '../../hooks/useGameShortcuts'
+import { TradeButton } from './TradePanels'
 import { Actions, DecisionPanel, DecisionText, Offer, Terms } from './DecisionPanel'
 
 const CHOICE = 'w-full rounded-[10px] border border-wire bg-card p-4 text-left transition-colors hover:border-pine hover:bg-sage'
@@ -94,7 +95,7 @@ export function MarketModal() {
               </span>
               {asset && (
                 <span className="block text-[13px] text-fog">
-                  You paid {formatCurrency(asset.purchasePrice)}{asset.shares ? ` for ${asset.shares} shares` : ''}
+                  {asset.traded ? 'First bought for' : 'You paid'} {formatCurrency(asset.purchasePrice)}{asset.shares ? ` for ${asset.shares} shares` : ''}
                 </span>
               )}
             </button>
@@ -146,10 +147,11 @@ export function RescueModal() {
               <span className="money text-[15px] text-seafoam">{formatCurrency(s.cash)}</span>
             </span>
             <span className="mt-0.5 block text-[13px] text-fog">
-              Half of what you paid down{s.income > 0 && `. You lose ${formatCurrency(s.income)} a month`}
+              Half of what was paid down{s.income > 0 && `. You lose ${formatCurrency(s.income)} a month`}
             </span>
           </button>
         ))}
+        <TradeButton />
         <button onClick={giveUp} className="btn btn-outline w-full">Go bankrupt</button>
       </Actions>
     </DecisionPanel>

@@ -7,6 +7,7 @@ import { formatCurrency } from '../../utils/currency'
 import { valueColor } from '../../utils/colors'
 import { useTurn } from '../../online/useTurn'
 import { useShortcutBadge } from '../../hooks/useGameShortcuts'
+import { TradeButton } from '../cards/TradePanels'
 import { ESBIIndicator } from '../progress/ESBIIndicator'
 import { PassiveIncomeGauge } from '../financial/PassiveIncomeGauge'
 import { InfoLabel, TERM_INFO } from '../ui/conceptInfo'
@@ -113,6 +114,8 @@ export function TurnCard() {
   const trappedIn = trappedTurnsLeft(player)
   const steps = (game.lastDiceRoll ?? []).reduce((a, b) => a + b, 0)
   const { title, body } = turnCopy(game, player, steps)
+  const latest = game.turnLog.at(-1)
+  const tradeNews = latest?.turn === game.turn && latest.id.includes('_trade_') ? latest.text : null
   const badge = primaryBadge && <KbdHint k={primaryBadge} />
 
   let action: ReactNode
@@ -170,6 +173,7 @@ export function TurnCard() {
         )}
       </div>
       <p className="mb-4 mt-1.5 text-[14px] leading-relaxed text-fog">{body}</p>
+      {tradeNews && <p role="status" className="mb-4 rounded-[10px] bg-sage p-3 text-[14px] leading-snug">{tradeNews}</p>}
       {trappedIn !== null && !mustSkip && (
         <p role="status" className="mb-4 text-[13px] font-medium text-flame">
           You spend everything you earn. Get your monthly cash flow above zero{' '}
@@ -183,6 +187,7 @@ export function TurnCard() {
             Move to the Fast Track{fastTrackBadge && <KbdHint k={fastTrackBadge} />}
           </button>
         )}
+        <TradeButton />
       </div>
     </section>
   )

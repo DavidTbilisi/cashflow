@@ -25,8 +25,9 @@ export function useGameSounds() {
 
     // game over
     if (status !== prevStatus.current) {
-      if (status === 'completed_win') soundWin()
-      if (status === 'completed_fail') soundFail()
+      const beaten = game.players.find((p) => p.id === game.winnerId)?.isHuman === false
+      if (status === 'completed_win' && !beaten) soundWin()
+      if (status === 'completed_fail' || beaten) soundFail()
       prevStatus.current = status
     }
 

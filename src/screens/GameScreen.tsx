@@ -13,6 +13,7 @@ import { WatchingCard } from '../components/online/WatchingCard'
 import { useTurn } from '../online/useTurn'
 import { useGameStore } from '../store/gameStore'
 import { useUIStore } from '../store/uiStore'
+import { useComputerTurns } from '../hooks/useComputerTurns'
 import { useGameSounds } from '../hooks/useGameSounds'
 import { useShortcutEngine, ShortcutsContext } from '../hooks/useGameShortcuts'
 import { ShortcutHelp } from '../components/overlays/ShortcutHelp'
@@ -57,6 +58,7 @@ export function GameScreen({ onMenu }: { onMenu?: () => void }) {
   // Every game opens on the board, whatever page the last one ended on.
   useEffect(() => setGameView('table'), [setGameView])
 
+  useComputerTurns()
   useGameSounds()
   useTutorialDriver()
   usePrincipleDiscovery()

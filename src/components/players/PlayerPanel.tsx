@@ -96,11 +96,12 @@ export function TurnCard() {
   const rollDiceWith = useGameStore((s) => s.rollDiceWith)
   const moveToFastTrack = useGameStore((s) => s.moveToFastTrack)
   const { online } = useTurn()
-  // Online, this card appears when play comes round to you. On a phone it's below the board: show it.
+  const waited = useGameStore((s) => online || !!s.game?.players.some((p) => !p.isHuman))
+  // Online or against computers, this card appears when play comes round to you. On a phone it's below the board: show it.
   const ref = useRef<HTMLElement>(null)
   useEffect(() => {
-    if (online) ref.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
-  }, [online])
+    if (waited) ref.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  }, [waited])
   const primaryBadge = useShortcutBadge('primary')
   const fastTrackBadge = useShortcutBadge('fastTrack')
   if (!game) return null

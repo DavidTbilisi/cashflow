@@ -108,8 +108,11 @@ buyout sets your *CASHFLOW Day* income to 100× passive income.
 - **Dreams** — buy your chosen Dream to win.
 - **Tax Audit / Lawsuit** — lose half your cash; **Divorce** — lose all of it.
 
-### Playing with friends
+### Playing with others
 
+- **Against computers:** *New game*, then *Add a computer* (up to three) and choose its skill. The
+  rules for its decisions are in `src/domain/rules/computerPlayer.ts`. *Skip to your turn* plays
+  its moves at once. Computers can't join online rooms.
 - **On one screen:** *New game*, then *Add a player* (up to four).
 - **Each on their own device:** *Play online with friends*, create a room and send the link.
   The browsers connect directly (WebRTC). PeerJS's free public server only introduces them.
@@ -122,7 +125,8 @@ buyout sets your *CASHFLOW Day* income to 100× passive income.
   connection. On newer Android versions the browser also needs the *Nearby devices* permission to
   reach a device on the same Wi-Fi. The game explains both when joining fails.
 
-At a shared table a bankrupt player drops out and the others play on. The last one left wins.
+At a shared table a bankrupt player drops out and the others play on. The last one left wins. When
+only computers are left, the game ends.
 
 ### Installing it
 

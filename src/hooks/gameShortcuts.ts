@@ -1,6 +1,7 @@
 import type { GameState } from '../domain/entities/types'
 import type { useGameStore } from '../store/gameStore'
 import { computeSummary, dealFinancing } from '../domain/services/financialCalc'
+import { canDecline } from '../domain/services/cardService'
 import { canEnterFastTrack } from '../domain/rules/winRules'
 import { rescueLoan } from '../domain/rules/bankruptcy'
 import { DOODAD_NEGOTIATE_COST } from '../domain/services/timeService'
@@ -118,13 +119,12 @@ export function buildActiveShortcuts(
   if (showCard && activeCard) {
     const isWant = activeCard.type === 'doodad' && activeCard.lifestyleCategory === 'want'
     const unaffordable = dealFinancing(player, activeCard).borrowAmount > 0
-    const canDecline = ['asset_acquisition', 'decision_temptation', 'small_deal', 'big_deal'].includes(activeCard.type) || isWant
     const canNegotiate = isWant && !game.doodadNegotiated && (player.freeTimeUnits ?? 0) >= DOODAD_NEGOTIATE_COST
 
     list.push({
       id: 'primary',
       badge: '↵',
-      description: activeCard.choice ? activeCard.choice.accept : activeCard.requiresNECST ? 'Evaluate this venture' : unaffordable ? 'Borrow & buy' : isWant ? 'Spend it' : canDecline ? 'Accept' : 'Continue',
+      description: activeCard.choice ? activeCard.choice.accept : activeCard.requiresNECST ? 'Evaluate this venture' : unaffordable ? 'Borrow & buy' : isWant ? 'Spend it' : canDecline(activeCard) ? 'Accept' : 'Continue',
       group: 'Card',
       match: plain('Enter', ' '),
       run: () => {
@@ -133,7 +133,7 @@ export function buildActiveShortcuts(
         else a.resolveCard(activeCard, true)
       },
     })
-    if (canDecline) {
+    if (canDecline(activeCard)) {
       list.push({ id: 'dismiss', badge: 'Esc', description: activeCard.choice?.decline ?? (isWant ? 'Skip · save it' : 'Pass'), group: 'Card', match: plain('Escape'), run: () => a.resolveCard(activeCard, false) })
     }
     if (canNegotiate) {

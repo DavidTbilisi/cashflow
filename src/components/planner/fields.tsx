@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import type { Mark, Reading } from '../../domain/planner/engine'
+import { Picture } from './Picture'
 
 const SIGN: Record<Reading, { icon: string; say: string; color: string }> = {
   pass: { icon: '✓', say: 'Clear', color: 'text-seafoam' },
@@ -16,11 +17,16 @@ export function Sign({ state }: { state: Reading }) {
 }
 
 /** One part of a stage, with the planner's reading of it under the title. */
-export function Part({ title, intro, said, children }: { title: string; intro?: string; said?: { state: Reading; headline: string; detail?: string[] }; children: ReactNode }) {
+export function Part({ title, art, intro, said, children }: { title: string; art: string; intro?: string; said?: { state: Reading; headline: string; detail?: string[] }; children: ReactNode }) {
   return (
     <section aria-label={title} className="panel p-5 lg:p-6">
-      <h3 className="display text-[28px]">{title}</h3>
-      {intro && <p className="mt-1.5 text-[15px] leading-relaxed text-mist">{intro}</p>}
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h3 className="display text-[28px]">{title}</h3>
+          {intro && <p className="mt-1.5 text-[15px] leading-relaxed text-mist">{intro}</p>}
+        </div>
+        <Picture art={art} className="h-[92px] w-[104px] sm:h-[150px] sm:w-[176px]" />
+      </div>
       {said && (
         <div className="mt-3 rounded-[10px] bg-sage px-3 py-2.5 text-[14px] leading-snug">
           <p className="flex gap-2 font-medium"><Sign state={said.state} /><span>{said.headline}</span></p>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Amount, Choice, Sign, Words } from '../components/planner/fields'
 import { ExampleNumbers, useNumbers } from '../components/planner/numbers'
+import { Picture } from '../components/planner/Picture'
 import { StageForm } from '../components/planner/StageForms'
 import { CURRENCIES, planData } from '../domain/planner/data'
 import { compute, money, pct, type Plan, type PlanResult } from '../domain/planner/engine'
@@ -87,13 +88,16 @@ function PlanRow({ plan, onOpen }: { plan: Plan; onOpen: () => void }) {
   const stages = planStages(r)
   const at = stages.find((s) => s.state !== 'pass')
   return (
-    <button onClick={onOpen} className="panel block w-full p-5 text-left hover:bg-hover">
+    <button onClick={onOpen} className="panel flex w-full items-center gap-4 p-4 text-left hover:bg-hover">
+      <Picture art={at ? STAGE_ART[at.id] : 'passive-income-freedom'} className="h-[92px] w-[104px]" />
+      <span className="min-w-0 flex-1">
       <span className="flex flex-wrap items-baseline justify-between gap-x-4">
         <span className="display text-[28px]">{plan.name}</span>
         <span className="money text-[15px]">{money(r.money.usable)} {cur} usable / mo</span>
       </span>
       <span className="mt-1 block text-[14px] font-semibold text-seafoam">{at ? `Stage ${stages.indexOf(at) + 1} of 6: ${at.name}` : 'All six stages are clear'}</span>
       {at && <span className="mt-0.5 block text-[14px] text-mist">{at.waits}</span>}
+      </span>
     </button>
   )
 }
@@ -101,7 +105,8 @@ function PlanRow({ plan, onOpen }: { plan: Plan; onOpen: () => void }) {
 function ExampleCard({ plan, onOpen }: { plan: Plan; onOpen: () => void }) {
   const r = usePlanResult(plan)
   return (
-    <button onClick={onOpen} className="panel flex flex-col p-5 text-left hover:bg-hover">
+    <button onClick={onOpen} className="panel flex flex-col p-4 text-left hover:bg-hover">
+      <Picture art={plan.id} className="mb-3 h-[190px] w-full" />
       <span className="display text-[24px]">{plan.name}</span>
       <span className="mb-3 mt-1.5 block text-[14px] leading-snug text-mist">{plan.summary}</span>
       <span className="money mt-auto text-[14px] text-seafoam">{money(r.money.usable)} USD a month for {Math.round(r.hours.sold)} hours a week</span>
@@ -159,7 +164,8 @@ function PlanPage({ plan, example, onOpen }: { plan: Plan; example: boolean; onO
     <main className="mt-6">
       {example ? (
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-[720px]">
+          <Picture art={plan.id} className="h-[170px] w-[200px]" />
+          <div className="min-w-0 max-w-[620px] flex-1 basis-[280px]">
             <p className="label-mono">Invented example</p>
             <h1 className="display mt-1 text-[40px] lg:text-[54px]">{plan.name}</h1>
             <p className="mt-2 text-[16px] leading-relaxed text-mist">{plan.summary}</p>
@@ -209,6 +215,11 @@ function PlanPage({ plan, example, onOpen }: { plan: Plan; example: boolean; onO
   )
 }
 
+/** Each stage shows the picture of its first or main part, so the board and the form look alike. */
+const STAGE_ART: Record<StageId, string> = {
+  screen: 'necst-test', money: 'asset-vs-liability', sale: 'producer-mindset', offers: 'passive-income-ladder', handover: 'systemize-it', enough: 'three-roadmaps',
+}
+
 const TILES = ['opportunity', 'paycheck', 'market', 'cards', 'anchor', 'giving']
 
 /** The six stages as spaces on the board, with the player's piece on the first one not yet clear. */
@@ -223,7 +234,8 @@ function Street({ stages, open, at, onOpen }: { stages: PlanStage[]; open: Stage
         >
           <span className="flex items-center justify-between font-data text-[11px] font-semibold">0{i + 1}<Sign state={s.state} /></span>
           <span className="mt-1 text-[14px] font-semibold leading-tight">{s.name}</span>
-          {s.id === at && <span className="mt-auto self-start rounded-full bg-lime px-2 py-0.5 text-[11px] font-semibold text-on-lime">You are here</span>}
+          <Picture art={STAGE_ART[s.id]} className="mt-2 h-[84px] w-full" />
+          {s.id === at && <span className="mt-2 self-start rounded-full bg-lime px-2 py-0.5 text-[11px] font-semibold text-on-lime">You are here</span>}
         </button>
       ))}
     </nav>
@@ -247,6 +259,7 @@ function Position({ r, at, onGo }: { r: PlanResult; at?: PlanStage; onGo: (id: S
   return (
     <section aria-label="Your position" className="panel p-5">
       <p className="label-mono">Your position</p>
+      <Picture art={where.quadrant === 'B' ? 'passive-income-freedom' : 'rat-race'} className="mt-2 h-[150px] w-full" />
       <div className="mt-2 flex items-center gap-3">
         <span className="display grid h-12 w-12 flex-shrink-0 place-items-center rounded-full bg-forest text-[26px] !text-on-forest">{where.quadrant}</span>
         <p className="leading-snug"><b>{QUADRANT[where.quadrant]}</b><span className="block text-[14px] text-fog">{where.why}</span></p>

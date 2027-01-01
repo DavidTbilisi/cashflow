@@ -76,6 +76,11 @@ export function takeBankLoan(player: PlayerState, amount: number): PlayerState {
   return { ...player, finances: { ...fin, cashBalance: fin.cashBalance + principal, liabilities, expenseLines } }
 }
 
+/** The most the bank lends without a deal behind it: the payments must leave cash flow above zero. */
+export function maxBankLoan(player: PlayerState): number {
+  return Math.max(0, Math.ceil(computeSummary(player.finances).monthlyCashFlow / 100) - 1) * 1000
+}
+
 /**
  * What buying a deal card takes: its down payment, and the bank loan (in $1,000
  * units) the player needs on top of their cash. Both are 0 when nothing is bought.

@@ -1,5 +1,6 @@
 import type { PlayerState } from '../../domain/entities/types'
 import { computeSummary } from '../../domain/services/financialCalc'
+import { canEnterFastTrack } from '../../domain/rules/winRules'
 import { formatCurrency } from '../../utils/currency'
 import { InfoLabel, TERM_INFO } from '../ui/conceptInfo'
 
@@ -9,7 +10,7 @@ interface Props { player: PlayerState }
 export function PassiveIncomeGauge({ player }: Props) {
   const { totalPassiveIncome: passive, totalMonthlyExpenses: expenses } = computeSummary(player.finances)
   const pct = expenses > 0 ? Math.round(Math.min(passive / expenses, 1) * 100) : 0
-  const free = pct >= 100
+  const free = canEnterFastTrack(player)
 
   return (
     <div>
@@ -30,7 +31,7 @@ export function PassiveIncomeGauge({ player }: Props) {
       <p className="mt-2 text-[13px] leading-snug text-fog">
         {formatCurrency(passive)} of {formatCurrency(expenses)} monthly expenses covered.{' '}
         <span className="font-medium text-snow">
-          {free ? 'You can leave the Rat Race.' : `${formatCurrency(Math.max(expenses - passive, 0))} to go.`}
+          {free ? 'You can leave the Rat Race.' : passive >= expenses ? 'Earn a little more to leave.' : `${formatCurrency(expenses - passive)} to go.`}
         </span>
       </p>
     </div>

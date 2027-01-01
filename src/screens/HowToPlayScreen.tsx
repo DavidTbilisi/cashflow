@@ -82,13 +82,13 @@ export function HowToPlayScreen({ onBack, onStartTutorial }: Props) {
             <div className="rounded-[10px] bg-sage p-4">
               <p className="mb-1 text-[15px] font-semibold text-seafoam">You win</p>
               <p className="text-[14px] leading-relaxed text-mist">
-                Reach the Fast Track, then buy your chosen Dream or grow your Cashflow Day income by $50,000.
+                Reach the Fast Track, then buy your chosen Dream or grow your Cashflow Day income by $50,000. The Fast Track opens when your passive income beats your expenses, or when you have all six Anchors.
               </p>
             </div>
             <div className="rounded-[10px] bg-blush p-4">
               <p className="mb-1 text-[15px] font-semibold text-flame">You lose</p>
               <p className="text-[14px] leading-relaxed text-mist">
-                Go bankrupt: out of cash, with expenses you can’t pay and no assets left to sell. Or end three of your turns in a row in the Rat Race without positive cash flow.
+                Go bankrupt: out of cash, owing more than you own, and unable to borrow or sell your way out. The bank only lends while your cash flow stays above zero, and pays half of what you put down on an asset. Or end three of your turns in a row in the Rat Race without positive cash flow.
               </p>
             </div>
           </div>

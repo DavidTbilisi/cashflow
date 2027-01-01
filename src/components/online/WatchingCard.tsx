@@ -15,6 +15,7 @@ export function WatchingCard() {
       : offer ? [offer.label, `${name} can buy this for ${formatCurrency(offer.cost)}.`]
         : phase === 'choose_deal' ? ['Opportunity', `${name} is choosing between a small deal and a big deal.`]
           : phase === 'charity_prompt' ? ['Charity', `${name} is deciding whether to donate.`]
+            : phase === 'rescue' ? ['Out of cash', `${name} is trying to avoid bankruptcy.`]
             : phase === 'rolling' ? [`${name} rolled ${roll}.`, 'Next, they move.']
               : phase === 'end_check' ? ['Wrapping up.', landed ? `${name} rolled ${landed.roll} and is finishing the turn.` : `${name} is finishing the turn.`]
                 : [skipTurns > 0 ? 'Missing a turn.' : 'About to roll.', 'The board updates as they play.']

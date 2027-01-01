@@ -5,7 +5,7 @@ import { PositionCard, TurnCard } from '../components/players/PlayerPanel'
 import { OpponentsStrip } from '../components/players/OpponentsStrip'
 import { CardModal } from '../components/cards/CardModal'
 import { NECSTModal } from '../components/cards/NECSTModal'
-import { DealChooser, CharityModal, MarketModal, PurchaseModal } from '../components/cards/PromptModals'
+import { DealChooser, CharityModal, MarketModal, PurchaseModal, RescueModal } from '../components/cards/PromptModals'
 import { NeighborhoodBoard } from '../components/board/NeighborhoodBoard'
 import { TurnLog } from '../components/board/TurnLog'
 import { RoomBar } from '../components/online/RoomBar'
@@ -41,6 +41,7 @@ function useDecision(): ReactNode {
   if (phase === 'choose_deal') return <DealChooser />
   if (phase === 'charity_prompt') return <CharityModal />
   if (phase === 'market_prompt') return <MarketModal />
+  if (phase === 'rescue') return <RescueModal />
   if (pendingPurchase) return <PurchaseModal />
   if (activeCard) return <CardModal key={activeCard.id} card={activeCard} />
   return null

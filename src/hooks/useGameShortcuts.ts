@@ -43,6 +43,7 @@ export function useShortcutEngine(): ActiveShortcut[] {
       resolveCard: s.resolveCard,
       borrowAndBuy: s.borrowAndBuy,
       negotiateDoodad: s.negotiateDoodad,
+      takeRescueLoan: s.takeRescueLoan,
       debugSetDice: s.debugSetDice,
       debugGiveMoney: s.debugGiveMoney,
       debugForceTrack: s.debugForceTrack,

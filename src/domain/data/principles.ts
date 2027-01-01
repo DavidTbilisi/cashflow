@@ -74,7 +74,7 @@ export const PRINCIPLES: Principle[] = [
       'Get earning (Door), live below your means (Scale), bank a buffer (Safe), use good debt (Chain), build passive income (Engine), then protect it (Shield). Each anchor holds the next in place.',
     category: 'foundations',
     surface: 'gauge',
-    inGame: 'The six-box Anchor Progress bar; unlocking all six is a win path.',
+    inGame: 'The six-box Anchor Progress bar; unlocking all six opens the Fast Track early.',
     sources: ['Personal Finance — Six Anchors system'],
   },
   {
@@ -85,7 +85,7 @@ export const PRINCIPLES: Principle[] = [
       'The left side (E, S) trades time for money; the right side (B, I) earns from systems and capital. Wealth is the journey from working for money to having money work for you.',
     category: 'foundations',
     surface: 'mechanic',
-    inGame: 'Your ESBI badge in the top bar; reaching B/I on the Fast Track is a win path.',
+    inGame: 'Your ESBI badge in the top bar; each step right gives you more free time and a wider network.',
     sources: ['Rich Dad Poor Dad', 'The CASHFLOW Quadrant'],
   },
   {

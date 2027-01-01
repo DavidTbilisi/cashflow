@@ -33,6 +33,8 @@ the offers, hand it over, decide. The rules are in `src/domain/planner/`, the pa
 `src/screens/PlannerScreen.tsx`. Plans and personal numbers stay in `localStorage`; they can be exported
 and imported as `.business.json` files. Six invented examples that clear every stage are in
 `src/domain/planner/examples.ts`; a plan started from one keeps its ideas and none of its results.
+The planner reuses the Codex pictures, one for each part of a stage; each example has its own in
+`src/assets/examples/<example id>.webp`.
 
 The Codex also has 48 **practice decisions** (`src/domain/data/practiceCases.ts` +
 `src/screens/PracticeScreen.tsx`): a short situation, two choices and what each one leads to.

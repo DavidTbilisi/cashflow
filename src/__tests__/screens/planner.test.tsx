@@ -80,6 +80,19 @@ describe('The planner page', () => {
     expect(container.textContent).toContain('You are here')
   })
 
+  it('has a picture for every example and every part of every stage', () => {
+    const missing = () => [...container.querySelectorAll('img')].filter((i) => !i.getAttribute('src')).length
+    const examples = container.querySelectorAll('[aria-label="Examples"] button')
+    expect([...examples].every((b) => b.querySelector('img'))).toBe(true)
+    expect(missing()).toBe(0)
+    click(/Maths exam course/)
+    for (const tile of container.querySelectorAll<HTMLButtonElement>('nav[aria-label="Stages"] button')) {
+      act(() => tile.click())
+      expect([...container.querySelectorAll('fieldset section')].every((s) => s.querySelector('img'))).toBe(true)
+      expect(missing()).toBe(0)
+    }
+  })
+
   it('asks before deleting', () => {
     click(/^New business$/)
     click(/^Delete$/)

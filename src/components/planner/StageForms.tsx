@@ -4,6 +4,7 @@ import { fix, formulaState, money, newBrick, newRung, valueOf, type Offer, type 
 import type { StageId } from '../../domain/planner/stages'
 import { newId } from '../../store/plannerStore'
 import { useNumbers } from './numbers'
+import { Picture } from './Picture'
 import { Amount, Answer, Choice, Grid, Part, Question, Sign, Tick, Words } from './fields'
 
 interface Props { plan: Plan; result: PlanResult; edit: (change: (p: Plan) => void) => void }
@@ -33,12 +34,16 @@ const Card = ({ children, label }: { children: ReactNode; label: string }) => (
   <div role="group" aria-label={label} className="space-y-3 rounded-[12px] border border-rim p-4">{children}</div>
 )
 
+/** A picture for each of the five questions about an income line, and for each kind of offer. */
+const LINE_ART: Record<string, string> = { N: 'affordability-test', E: 'monopoly-over-competition', C: 'judgment-multiplies-leverage', S: 'productize-yourself', T: 'passive-income-freedom' }
+const OFFER_ART: Record<string, string> = { attraction: 'productocracy', upsell: 'seven-cures', downsell: 'mr-market', continuity: 'compounding' }
+
 function Screen({ plan, result, edit }: Props) {
   const settings = useNumbers()
   const step = (key: string) => result.steps.find((s) => s.key === key)!
   return (
     <>
-      <Part title="What you will sell" intro="Each thing you charge for is an income line. Judge every line on five questions; one clear line is enough to go on." said={step('necst')}>
+      <Part title="What you will sell" art="necst-test" intro="Each thing you charge for is an income line. Judge every line on five questions; one clear line is enough to go on." said={step('necst')}>
         {plan.rungs.map((r, i) => (
           <Card key={r.id} label={r.name}>
             <div className="flex items-end gap-3">
@@ -47,9 +52,12 @@ function Screen({ plan, result, edit }: Props) {
             </div>
             {PLANNER.necst.map((q) => (
               <div key={q.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-t border-rim pt-3">
-                <div className="min-w-0 flex-1 basis-[220px]">
-                  <p className="text-[14px] font-semibold">{q.name}</p>
-                  <p className="text-[13px] leading-snug text-fog">{q.checks} {q.ask}</p>
+                <div className="flex min-w-0 flex-1 basis-[220px] items-start gap-3">
+                  <Picture art={LINE_ART[q.id]} className="h-[72px] w-[80px]" />
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-semibold">{q.name}</p>
+                    <p className="text-[13px] leading-snug text-fog">{q.checks} {q.ask}</p>
+                  </div>
                 </div>
                 <Answer label={`${r.name}: ${q.name}`} value={r.necst[q.id]} onChange={(m) => edit((p) => { p.rungs[i].necst[q.id] = m })} />
               </div>
@@ -60,7 +68,7 @@ function Screen({ plan, result, edit }: Props) {
         <AddLine edit={edit} />
       </Part>
 
-      <Part title="Is it a business yet?" intro="All four have to be there." said={step('formula')}>
+      <Part title="Is it a business yet?" art="business-minimum" intro="All four have to be there." said={step('formula')}>
         {PLANNER.formula.filter((f) => f.id !== 'customer').map((f) => (
           <Question key={f.id} name={f.name} hint={f.hint} value={plan.formula[f.id]} onChange={(v) => edit((p) => { p.formula[f.id] = v })} />
         ))}
@@ -85,13 +93,13 @@ function Screen({ plan, result, edit }: Props) {
         </fieldset>
       </Part>
 
-      <Part title="Seven questions" intro="Answer them in order. The first one without a clear answer is what holds the business back." said={step('questions')}>
+      <Part title="Seven questions" art="specific-knowledge" intro="Answer them in order. The first one without a clear answer is what holds the business back." said={step('questions')}>
         {PLANNER.questions.map((q) => (
           <Question key={q.id} name={`${q.n}. ${q.name}`} hint={q.prompt} words={['Clear', 'Vague', 'No answer']} value={plan.questions[q.id]} onChange={(v) => edit((p) => { p.questions[q.id] = v })} />
         ))}
       </Part>
 
-      <Part title="Does it fit your life?" intro="A good business can still be the wrong one for you." said={step('criteria')}>
+      <Part title="Does it fit your life?" art="circle-of-competence" intro="A good business can still be the wrong one for you." said={step('criteria')}>
         {PLANNER.criteria.map((c) => (
           <Question key={c.id} rows={1} name={c.en} hint={c.hint} value={plan.criteria[c.id]} onChange={(v) => edit((p) => { p.criteria[c.id] = v })} />
         ))}
@@ -113,7 +121,7 @@ function Money({ plan, result, edit }: Props) {
   const levers = result.levers.filter((l) => l.items.some((i) => i.usable > 0))
   return (
     <>
-      <Part title="Prices and sales" intro="Enter what really happens today. Untick a line that is only a plan, and it stays out of the totals.">
+      <Part title="Prices and sales" art="asset-vs-liability" intro="Enter what really happens today. Untick a line that is only a plan, and it stays out of the totals.">
         {plan.rungs.map((r, i) => {
           const seen = result.rungs[i]
           const set = (key: 'price' | 'units' | 'hoursPerWeek' | 'prepHours' | 'costMonth' | 'accept' | 'expensive') => (v: number | null) => edit((p) => { p.rungs[i][key] = v ?? 0 })
@@ -146,7 +154,7 @@ function Money({ plan, result, edit }: Props) {
         <AddLine edit={edit} />
       </Part>
 
-      <Part title="What you keep" said={step('economics')}>
+      <Part title="What you keep" art="cost-compounding" said={step('economics')}>
         <Grid>
           <Amount label="Other costs a month" unit={cur} value={plan.costs.fixed} onChange={(v) => edit((p) => { p.costs.fixed = v ?? 0 })} />
           <Amount label="Set aside for risk" unit={cur} value={plan.costs.risk} onChange={(v) => edit((p) => { p.costs.risk = v ?? 0 })} />
@@ -179,11 +187,11 @@ function Money({ plan, result, edit }: Props) {
         )}
       </Part>
 
-      <Part title="What it could sell for" intro="Yearly profit times what buyers pay for this kind of business." said={step('asset')}>
+      <Part title="What it could sell for" art="wealth-is-unseen" intro="Yearly profit times what buyers pay for this kind of business." said={step('asset')}>
         {step('asset').value && <p className="money text-[22px]">{step('asset').value}</p>}
       </Part>
 
-      <Part title="What helps it grow" said={step('leverage')}>
+      <Part title="What helps it grow" art="leverage-naval" said={step('leverage')}>
         {PLANNER.leverages.map((l) => (
           <div key={l.id}>
             <Tick label={l.name} hint={l.hint} checked={!!plan.leverages[l.id]} onChange={(v) => edit((p) => { if (v) p.leverages[l.id] = { note: '' }; else delete p.leverages[l.id] })} />
@@ -192,7 +200,7 @@ function Money({ plan, result, edit }: Props) {
         ))}
       </Part>
 
-      <Part title="Debt" said={step('debt')}>
+      <Part title="Debt" art="good-vs-bad-debt" said={step('debt')}>
         <Tick label="I would have to borrow" checked={plan.debt.needed} onChange={(v) => edit((p) => { p.debt.needed = v })} />
         {plan.debt.needed && (
           // The plan keeps whole percentages here, not shares.
@@ -215,7 +223,7 @@ function Sale({ plan, result, edit }: Props) {
   const expected = result.sales.expected
   return (
     <>
-      <Part title="Test it first" intro="Build the smallest thing that shows whether your riskiest guess is right." said={stage('mvp')}>
+      <Part title="Test it first" art="luck-and-risk" intro="Build the smallest thing that shows whether your riskiest guess is right." said={stage('mvp')}>
         <Words label="Your riskiest guess" rows={2} value={mvp.assumption} onChange={(v) => edit((p) => { p.product.mvp.assumption = v })} />
         <Words label="The test, as a prediction" hint="For example: 3 of 10 parents I call will book a paid lesson." rows={2} value={mvp.test} onChange={(v) => edit((p) => { p.product.mvp.test = v })} />
         <label className="block text-[14px] font-semibold">Date of the test
@@ -226,7 +234,7 @@ function Sale({ plan, result, edit }: Props) {
         <Words label="What you leave out" rows={2} value={mvp.leftOut} onChange={(v) => edit((p) => { p.product.mvp.leftOut = v })} />
       </Part>
 
-      <Part title="Find the first customer" said={result.sales}>
+      <Part title="Find the first customer" art="social-capital" said={result.sales}>
         <Words label="Who exactly is the customer?" hint="One kind of person, and the moment they need you." rows={2} value={plan.sales.icp} onChange={(v) => edit((p) => { p.sales.icp = v })} />
         {PLANNER.sales.assets.map((a) => (
           <Question key={a.id} rows={1} name={a.name} hint={a.what} words={['Ready', 'Partly', 'Not yet']} value={plan.sales.assets[a.id]} onChange={(v) => edit((p) => { p.sales.assets[a.id] = v })} />
@@ -240,7 +248,7 @@ function Sale({ plan, result, edit }: Props) {
         {expected && <p className="text-[14px] text-mist">A common rule of thumb for that many contacts: about {fix(expected.replied)} replies and {fix(expected.paid)} paying.</p>}
       </Part>
 
-      <Part title="The first sale" said={stage('mmp')}>
+      <Part title="The first sale" art="producer-mindset" said={stage('mmp')}>
         <Choice label="The offer you will sell first" value={mmp.offer ?? ''} onChange={(v) => edit((p) => { p.product.mmp.offer = v || null })}>
           <option value="">Not chosen</option>
           {PLANNER.offerLayers.flatMap((l) => plan.offers[l.id].map((o) => <option key={o.id} value={o.id}>{offerName(l, o)}</option>))}
@@ -259,11 +267,16 @@ function Offers({ plan, result, edit }: Props) {
   const cur = data.profile.currency
   return (
     <>
-      <Part title="Your offers" intro="Four kinds of offer, so that there is something to buy at each step." said={result.offers}>
+      <Part title="Your offers" art="passive-income-ladder" intro="Four kinds of offer, so that there is something to buy at each step." said={result.offers}>
         {PLANNER.offerLayers.map((l) => (
           <div key={l.id} className="border-t border-rim pt-4 first:border-0 first:pt-0">
-            <p className="text-[16px] font-semibold">{l.n}. {l.name}</p>
-            <p className="text-[14px] text-fog">{l.hint}</p>
+            <div className="flex items-center gap-3">
+              <Picture art={OFFER_ART[l.id]} className="h-[72px] w-[80px]" />
+              <div>
+                <p className="text-[16px] font-semibold">{l.n}. {l.name}</p>
+                <p className="text-[14px] text-fog">{l.hint}</p>
+              </div>
+            </div>
             <div className="mt-3 space-y-3">
               {plan.offers[l.id].map((o, i) => {
                 const set = (change: (x: Offer) => void) => edit((p) => change(p.offers[l.id][i]))
@@ -294,7 +307,7 @@ function Offers({ plan, result, edit }: Props) {
           </div>
         ))}
       </Part>
-      <Part title="Is each customer worth winning?" intro="A customer should bring in more than three times what it costs to win them.">
+      <Part title="Is each customer worth winning?" art="roi-beats-borrowing-cost" intro="A customer should bring in more than three times what it costs to win them.">
         <Grid>
           <Amount label="One customer brings in" unit={cur} value={plan.ltv} onChange={(v) => edit((p) => { p.ltv = v })} />
           <Amount label="Winning one costs" unit={cur} value={plan.cac} onChange={(v) => edit((p) => { p.cac = v })} />
@@ -309,7 +322,7 @@ function Handover({ plan, result, edit }: Props) {
   const settings = useNumbers()
   return (
     <>
-      <Part title="Systems other people can run" intro="Start with the thing you do most often that only works because you do it. It passes only when somebody else has done it without you." said={result.bricks}>
+      <Part title="Systems other people can run" art="systemize-it" intro="Start with the thing you do most often that only works because you do it. It passes only when somebody else has done it without you." said={result.bricks}>
         {plan.bricks.map((b, i) => (
           <Card key={b.id} label={b.name || `System ${i + 1}`}>
             <div className="flex items-end gap-3">
@@ -323,7 +336,7 @@ function Handover({ plan, result, edit }: Props) {
         ))}
         <button type="button" onClick={() => edit((p) => { p.bricks.push(newBrick(planData(settings), newId())) })} className="btn btn-outline">Add a system</button>
       </Part>
-      <Part title="Your week" intro="How many hours you spend in each role." said={result.roles}>
+      <Part title="Your week" art="human-vs-capital" intro="How many hours you spend in each role." said={result.roles}>
         {PLANNER.roles.items.map((r) => (
           <Amount key={r.id} label={`${r.name}: ${r.question}`} unit="h" value={plan.roles[r.id as keyof Plan['roles']]} onChange={(v) => edit((p) => { p.roles[r.id as keyof Plan['roles']] = v ?? 0 })} />
         ))}
@@ -336,10 +349,10 @@ function Enough({ plan, result, edit }: Props) {
   const cur = useNumbers().currency
   return (
     <>
-      <Part title="How much is enough?" intro="Without a number and a rule, a business grows until it takes all your time. The number itself is under Your numbers." said={result.enough}>
+      <Part title="How much is enough?" art="never-enough" intro="Without a number and a rule, a business grows until it takes all your time. The number itself is under Your numbers." said={result.enough}>
         <Words label="Your stop rule" hint="When you reach enough, what will you do, and what will you turn down?" rows={3} value={plan.enough.stopRule} onChange={(v) => edit((p) => { p.enough.stopRule = v })} />
       </Part>
-      <Part title="Pay profit first" said={result.profitFirst}>
+      <Part title="Pay profit first" art="profit-first" said={result.profitFirst}>
         <Tick label="Set profit aside before costs" checked={plan.profitFirst.on} onChange={(v) => edit((p) => { p.profitFirst.on = v })} />
         {plan.profitFirst.on && (
           <>
@@ -352,11 +365,11 @@ function Enough({ plan, result, edit }: Props) {
           </>
         )}
       </Part>
-      <Part title="Could it grow very large?" intro="Seven harder questions, for a business you want to take far. Most good businesses don’t need them." said={result.thiel ?? undefined}>
+      <Part title="Could it grow very large?" art="zero-to-one" intro="Seven harder questions, for a business you want to take far. Most good businesses don’t need them." said={result.thiel ?? undefined}>
         <Tick label="Ask me these seven" checked={!!plan.thiel} onChange={(v) => edit((p) => { p.thiel = v ? Object.fromEntries(PLANNER.thiel.map((t) => [t.id, { state: 'unset' as const, note: '' }])) : null })} />
         {plan.thiel && PLANNER.thiel.map((t) => <Question key={t.id} name={`${t.n}. ${t.name}`} hint={t.tests} value={plan.thiel![t.id]} onChange={(v) => edit((p) => { p.thiel![t.id] = v })} />)}
       </Part>
-      <Part title="What you will do" said={result.verdict}>
+      <Part title="What you will do" art="three-roadmaps" said={result.verdict}>
         <Words label="Your decision and next step" hint="Who will do what, and by when?" rows={4} value={plan.decision} onChange={(v) => edit((p) => { p.decision = v })} />
       </Part>
     </>

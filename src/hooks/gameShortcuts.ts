@@ -5,6 +5,7 @@ import { canDecline } from '../domain/services/cardService'
 import { canEnterFastTrack } from '../domain/rules/winRules'
 import { rescueLoan } from '../domain/rules/bankruptcy'
 import { tradePartners } from '../domain/rules/trading'
+import { ventureOpen } from '../domain/rules/ownVenture'
 import { DOODAD_NEGOTIATE_COST } from '../domain/services/timeService'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -87,6 +88,11 @@ export function buildActiveShortcuts(
   if (phase === 'trade') return list
   const canTrade = tradePartners(game).length > 0
   if (modalOpen === 'trade' && canTrade) {
+    list.push({ id: 'dismiss', badge: 'Esc', description: 'Back', group: 'Card', match: plain('Escape'), run: a.closeTrade })
+    return list
+  }
+  // Every step of a venture costs money, so it takes a click. Enter must not roll the die behind it.
+  if (modalOpen === 'venture' && ventureOpen(game)) {
     list.push({ id: 'dismiss', badge: 'Esc', description: 'Back', group: 'Card', match: plain('Escape'), run: a.closeTrade })
     return list
   }

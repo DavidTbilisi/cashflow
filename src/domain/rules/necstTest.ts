@@ -1,5 +1,6 @@
 import type { Card, NECSTAnswers } from '../entities/types'
-import { VENTURE_FACTS } from '../data/ventureFacts'
+import { VENTURE_FACTS, type FactPair } from '../data/ventureFacts'
+import { VENTURE_IDEAS } from '../data/ventureIdeas'
 import { createRng } from '../../utils/randomSeed'
 
 export const NECST_QUESTIONS = [
@@ -14,6 +15,10 @@ export function scoreNECST(answers: NECSTAnswers, threshold = 3): { passed: bool
   const score = Object.values(answers).filter(Boolean).length
   return { passed: score >= threshold, score }
 }
+
+/** The facts about a venture, whether it was drawn as a card or is the player's own idea. */
+const factPairs = (id: string): Record<keyof NECSTAnswers, FactPair> | undefined =>
+  VENTURE_FACTS[id] ?? VENTURE_IDEAS.find((i) => i.id === id)?.facts
 
 const KEYS = NECST_QUESTIONS.map((q) => q.key)
 
@@ -31,7 +36,7 @@ const WEAKNESS: Record<keyof NECSTAnswers, string> = {
  * two criteria short. The same seed and turn always give the same venture.
  */
 export function dealVenture(card: Card, seed: number, turn: number): Card {
-  if (!card.requiresNECST || !VENTURE_FACTS[card.id]) return card
+  if (!card.requiresNECST || !factPairs(card.id)) return card
   const rng = createRng((seed ^ Math.imul(turn, 0x9e3779b1)) >>> 0)
   const pick = (n: number) => Math.floor(rng() * n)
   const bar = card.necstPassThreshold ?? 3
@@ -47,7 +52,7 @@ export function dealVenture(card: Card, seed: number, turn: number): Card {
 
 /** The fact to show for each criterion, or null for a venture that was drawn without any. */
 export function ventureFacts(card: Card): Record<keyof NECSTAnswers, string> | null {
-  const pairs = VENTURE_FACTS[card.id]
+  const pairs = factPairs(card.id)
   const truth = card.necstTruth
   if (!pairs || !truth) return null
   return Object.fromEntries(KEYS.map((k) => [k, truth[k] ? pairs[k].strong : pairs[k].weak])) as Record<keyof NECSTAnswers, string>

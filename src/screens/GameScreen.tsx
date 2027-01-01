@@ -7,6 +7,7 @@ import { CardModal } from '../components/cards/CardModal'
 import { NECSTModal } from '../components/cards/NECSTModal'
 import { DealChooser, CharityModal, MarketModal, PurchaseModal, RescueModal } from '../components/cards/PromptModals'
 import { TradeAnswer, TradeBuilder, TradeWaiting } from '../components/cards/TradePanels'
+import { VenturePanel, useVentureAllowed } from '../components/cards/VenturePanel'
 import { tradePartners } from '../domain/rules/trading'
 import { NeighborhoodBoard } from '../components/board/NeighborhoodBoard'
 import { TurnLog } from '../components/board/TurnLog'
@@ -35,6 +36,8 @@ function useDecision(): ReactNode {
   const answerer = useGameStore((s) => s.game?.players.findIndex((p) => p.id === s.game?.trade?.to && p.isHuman) ?? -1)
   const canTrade = useGameStore((s) => !!s.game && tradePartners(s.game).length > 0)
   const tradeOpen = useUIStore((s) => s.modalOpen === 'trade')
+  const ventureOpen = useUIStore((s) => s.modalOpen === 'venture')
+  const ventureAllowed = useVentureAllowed()
   const necstOpen = useUIStore((s) => s.modalOpen === 'necst')
   const closeModal = useUIStore((s) => s.closeModal)
   const { canAct, online, me } = useTurn()
@@ -51,6 +54,7 @@ function useDecision(): ReactNode {
   if (!canAct) return null
   if (trade) return <TradeWaiting />
   if (tradeOpen && canTrade) return <TradeBuilder />
+  if (ventureOpen && ventureAllowed) return <VenturePanel />
   if (necstOpen && activeCard) return <NECSTModal />
   if (phase === 'choose_deal') return <DealChooser />
   if (phase === 'charity_prompt') return <CharityModal />

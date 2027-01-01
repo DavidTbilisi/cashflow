@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
-import type { GameState, PlayerState, TradeOffer, Asset, Card, CardType, ComputerLevel, BoardSpace, NECSTAnswers, TurnEvent, MarketEvent, PlayerHistoryPoint, TurnLogEntry } from '../domain/entities/types'
+import type { GameState, PlayerState, TradeOffer, Asset, Card, CardType, ComputerLevel, BoardSpace, NECSTAnswers, TurnEvent, MarketEvent, PlayerHistoryPoint, TurnLogEntry, VentureStep } from '../domain/entities/types'
 import { ALL_BOARD_SPACES } from '../domain/data/boardSpaces'
 import { DREAMS, FAST_TRACK_BUSINESSES } from '../domain/data/fastTrack'
 import { buildDecks, drawCard } from '../domain/services/cardService'
@@ -23,6 +23,7 @@ import { evaluateWinConditions, canEnterFastTrack, countTrappedTurn, BANKRUPT_RE
 import { canBeRescued, openEnvelopes, rescueLoan, rescueSales, sellToBank } from '../domain/rules/bankruptcy'
 import { OFFERS_PER_TURN, afterTrade, tradePartners, tradeProblem, tradeSides } from '../domain/rules/trading'
 import { dealVenture, judgeVenture, misreadNotes, ventureLoss } from '../domain/rules/necstTest'
+import { takeVentureStep, ventureOpen } from '../domain/rules/ownVenture'
 import { isProductocracy, applyProductocracyBonus } from '../domain/rules/productocracy'
 import { allocatePayday, distributeProfit, currentQuarter } from '../domain/rules/profitFirst'
 import type { StartingProfile } from '../domain/data/startingProfiles'
@@ -41,7 +42,7 @@ export const TURN_ACTIONS = [
   'dispatch', 'negotiateDoodad', 'rollDiceWith', 'resolveCard', 'resolveNECST', 'chooseDeal',
   'acceptCharity', 'declineCharity', 'sellMarketAsset', 'passMarket', 'buyPending',
   'neutralizeDreamMarker', 'skipPending', 'takeLoan', 'payOffDebt', 'moveToFastTrack', 'borrowAndBuy',
-  'takeRescueLoan', 'sellToBank', 'giveUp', 'offerTrade', 'answerTrade', 'withdrawTrade',
+  'takeRescueLoan', 'sellToBank', 'giveUp', 'offerTrade', 'answerTrade', 'withdrawTrade', 'ventureStep',
 ] as const
 export type TurnAction = (typeof TURN_ACTIONS)[number]
 const DEBUG_ACTIONS = ['debugSetDice', 'debugGiveMoney', 'debugForceTrack'] as const
@@ -112,6 +113,8 @@ interface GameStore {
   /** The player asked says yes or no. `why` is a computer's reason for saying no. */
   answerTrade: (accepted: boolean, why?: string) => void
   withdrawTrade: () => void
+  /** Work on a venture of your own: one step a turn. */
+  ventureStep: (step: VentureStep) => void
   /** Move on without playing the current player's turn. */
   skipTurn: () => void
   /** Take a player out of the game; the others play on. */
@@ -606,7 +609,8 @@ export const useGameStore = create<GameStore>()(
           const socialCapitalCap = SOCIAL_CAP[acted.quadrant]
           acted = {
             ...acted,
-            freeTimeUnits: TIME_BASE[acted.quadrant],
+            // Hours tied up in a venture stay tied up.
+            freeTimeUnits: Math.max(0, TIME_BASE[acted.quadrant] - (acted.venture?.hoursHeld ?? 0)),
             timeCapacity: TIME_CAPACITY[acted.quadrant],
             socialCapitalCap,
             socialCapital: clampSocial(acted.socialCapital, socialCapitalCap),
@@ -960,6 +964,15 @@ export const useGameStore = create<GameStore>()(
     withdrawTrade: () => {
       const { game } = get()
       if (game?.trade) set({ game: fresh(closeTrade(game)) })
+    },
+
+    ventureStep: (step) => {
+      const { game } = get()
+      if (!game || !ventureOpen(game)) return
+      const idx = game.currentPlayerIndex
+      const done = takeVentureStep(game.players[idx], step, game.rngSeed, game.turn)
+      if (!done) return
+      set({ game: fresh(moneyNote(setPlayer(game, idx, done.player), `venture_${step.do}`, done.cash, done.text)) })
     },
 
     payOffDebt: (liabilityId, units = 1) => {

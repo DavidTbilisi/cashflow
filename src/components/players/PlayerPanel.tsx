@@ -8,6 +8,7 @@ import { valueColor } from '../../utils/colors'
 import { useTurn } from '../../online/useTurn'
 import { useShortcutBadge } from '../../hooks/useGameShortcuts'
 import { TradeButton } from '../cards/TradePanels'
+import { VentureButton } from '../cards/VenturePanel'
 import { ESBIIndicator } from '../progress/ESBIIndicator'
 import { PassiveIncomeGauge } from '../financial/PassiveIncomeGauge'
 import { InfoLabel, TERM_INFO } from '../ui/conceptInfo'
@@ -188,6 +189,7 @@ export function TurnCard() {
           </button>
         )}
         <TradeButton />
+        <VentureButton />
       </div>
     </section>
   )

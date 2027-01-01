@@ -250,7 +250,36 @@ export interface PlayerState {
   socialCapital: number
   /** Cap on banked SC — set by quadrant, widens as you advance E→S→B→I. */
   socialCapitalCap: number
+
+  // ── A venture of your own ──
+  venture?: Venture
+  /** The turn they last worked on a venture: one step a turn. */
+  ventureTurn?: number
 }
+
+// ── A venture of your own ─────────────────────────────────────────────────
+
+/** A business the player is building from nothing (see domain/rules/ownVenture.ts). */
+export interface Venture {
+  ideaId: string
+  name: string
+  /** Which criteria really hold. Hidden until the player has judged the idea. */
+  truth: NECSTAnswers
+  stage: 'idea' | 'customers' | 'launch' | 'deliver' | 'handover' | 'running'
+  /** The most anyone has given up for it. Only cash makes a customer. */
+  evidence: 'none' | 'praise' | 'time' | 'name' | 'cash'
+  spent: number
+  /** Free hours tied up while the player does the work. */
+  hoursHeld: number
+  /** Times somebody else tried to run it and needed help. */
+  tests: number
+  /** What the last step showed. */
+  news: string[]
+}
+
+export type VentureStep =
+  | { do: 'idea' | 'sell' | 'launch' | 'write' | 'test' | 'drop' }
+  | { do: 'judge'; answers: NECSTAnswers }
 
 // ── Board ─────────────────────────────────────────────────────────────────
 

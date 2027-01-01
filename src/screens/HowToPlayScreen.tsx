@@ -28,6 +28,7 @@ const STEPS: Array<[string, string]> = [
   ['Resolve the space', 'Each space brings something: a deal, an expense, a paycheck.'],
   ['Decide', 'Buy the asset, pay the expense, or pass. Watch your cash and cash flow.'],
   ['Trade, if you like', 'On your turn in the Rat Race, offer another player a trade: assets, cash or both. They can say no.'],
+  ['Build a venture, if you like', 'In a game on one screen, build a business of your own, one step each turn in the Rat Race. It earns once someone pays, and the income becomes passive once it runs without you.'],
   ['End your turn', 'Press Enter and play passes on.'],
 ]
 

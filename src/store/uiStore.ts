@@ -11,7 +11,7 @@ export type GameView = 'table' | 'sheet' | 'codex'
 
 interface UIState {
   animQueue: AnimEvent[]
-  modalOpen: 'card' | 'necst' | 'trade' | 'leverage' | 'roadmap' | 'results' | null
+  modalOpen: 'card' | 'necst' | 'trade' | 'venture' | 'leverage' | 'roadmap' | 'results' | null
   sidebarTab: 'balance' | 'cashflow' | 'assets'
   helpOpen: boolean
   gameView: GameView

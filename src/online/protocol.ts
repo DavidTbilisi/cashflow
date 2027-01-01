@@ -147,6 +147,8 @@ export function checkAction(game: GameState, name: TurnAction, args: unknown[]):
     }
     case 'answerTrade':
       return phase === 'trade' && typeof args[0] === 'boolean' ? [args[0]] : null
+    case 'ventureStep':
+      return null // ventures are for games on one screen, for now
     case 'takeLoan':
       return args[0] === 1000 ? [1000] : null
     case 'payOffDebt':

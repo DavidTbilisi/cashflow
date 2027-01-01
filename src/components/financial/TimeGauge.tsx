@@ -21,7 +21,7 @@ export function TimeGauge({ player }: Props) {
         <span className="money" style={{ color }}>{freeTimeUnits} of {timeCapacity}h</span>
       </div>
       <div className="track h-2"><div className="track-fill" style={{ width: `${pct}%`, background: color }} /></div>
-      <p className="mt-1.5 text-[13px] text-fog">Spend it to negotiate expenses. You get more as you change quadrant.</p>
+      <p className="mt-1.5 text-[13px] text-fog">Spend it to negotiate expenses. You get more as you change quadrant.{player.venture && player.venture.hoursHeld > 0 && ` ${player.venture.name} ties up ${player.venture.hoursHeld}h until it runs without you.`}</p>
     </div>
   )
 }

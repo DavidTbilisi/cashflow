@@ -111,6 +111,17 @@ buyout sets your *CASHFLOW Day* income to 100× passive income.
 - **Dreams** — buy your chosen Dream to win.
 - **Tax Audit / Lawsuit** — lose half your cash; **Divorce** — lose all of it.
 
+**Your own venture** — in a game on one screen, each player in the Rat Race can build one business from
+nothing, one step a turn (`src/domain/rules/ownVenture.ts`). Every stage opens on an event, not a claim:
+
+1. **Judge the idea** with NECST. Its weak spots stay with it: they lower the odds and the income later.
+2. **Find someone who pays** ($300 a try). Praise, time and introductions are not customers; cash is.
+3. **Open** ($800). It earns, but it is a job: it ties up 2 free hours and moves you from E to S.
+4. **Write down the work** ($800), then **let somebody else run it** ($300 a try). When they manage
+   without you, the income turns passive, the hours come back, and it counts as a business (S to B).
+
+You can drop a venture at any time; the money spent is gone. Computer players don't build ventures yet.
+
 **Trading** — on your turn, before you roll or before you end it, offer another player a trade:
 any mix of assets and cash, with at least one asset in it. Both of you must be in the Rat Race.
 A loan moves with its asset, along with the income. You have three offers a turn. It's also a way

@@ -7,7 +7,7 @@ import { DREAMS } from '../domain/data/fastTrack'
 import { pilesOf, rebuildDecks } from '../domain/services/cardService'
 
 /** Raise when messages change, so an out-of-date page asks for a refresh instead of misbehaving. */
-export const PROTOCOL = 2
+export const PROTOCOL = 3
 export const MAX_PLAYERS = 4
 
 /** What a player chooses about themselves. `job` is an index into STARTING_PROFILES. */
@@ -133,6 +133,8 @@ export function checkAction(game: GameState, name: TurnAction, args: unknown[]):
       return args[0] === 'small' || args[0] === 'big' ? [args[0]] : null
     case 'sellMarketAsset':
       return phase === 'market_prompt' && typeof args[0] === 'string' ? [args[0]] : null
+    case 'sellToBank':
+      return phase === 'rescue' && typeof args[0] === 'string' ? [args[0]] : null
     case 'passMarket':
       return phase === 'market_prompt' ? [] : null
     case 'skipPending':

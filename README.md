@@ -138,12 +138,16 @@ moon button during a game, switches it on this device. The colors are named by r
 ### How to win
 
 - Buy your chosen **Dream** on the Fast Track, **or**
-- Reach **+$50,000** in CASHFLOW Day income, **or** *(custom paths)*
-- Unlock all **six Anchors**, or reach the **B/I** quadrant on the Fast Track.
+- Reach **+$50,000** in CASHFLOW Day income.
+
+The Fast Track opens when your passive income is greater than your expenses, or *(custom path)*
+when you have unlocked all **six Anchors** and have some passive income.
 
 ### How to lose
 
-- **Bankruptcy** — net worth drops below zero, or
+- **Bankruptcy** — you end a turn with cash and net worth both below zero. Sealed savings are used
+  first. Then you can borrow, as long as the payments leave your cash flow above zero, or sell
+  assets to the bank for half their down payment. You lose if neither is enough, or
 - **Trapped** — three of your turns in a row end in the Rat Race with monthly cash flow at or below zero.
 
 ## Testing

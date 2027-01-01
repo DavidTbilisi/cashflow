@@ -94,7 +94,7 @@ export const TERM_INFO: Record<TermKey, ConceptInfo> = {
   },
   passiveIncome: {
     title: 'Passive Income',
-    body: "Income from assets that doesn't need your active work. When it grows past your expenses you win — you've escaped the Rat Race.",
+    body: "Income from assets that doesn't need your active work. When it grows past your expenses, you escape the Rat Race and the Fast Track opens.",
   },
   assets: {
     title: 'Assets',

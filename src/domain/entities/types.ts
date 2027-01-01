@@ -52,6 +52,7 @@ export type TurnPhase =
   | 'charity_prompt' // landed on Charity — opt in or skip
   | 'market_prompt' // landed on The Market — sell matching assets or pass
   | 'action' // a card / decision modal is open
+  | 'rescue' // about to go bankrupt: borrow, sell to the bank, or give up
   | 'end_check'
 
 export type TurnEvent =

@@ -2,6 +2,7 @@ import type { GameState } from '../domain/entities/types'
 import type { useGameStore } from '../store/gameStore'
 import { computeSummary, dealFinancing } from '../domain/services/financialCalc'
 import { canEnterFastTrack } from '../domain/rules/winRules'
+import { rescueLoan } from '../domain/rules/bankruptcy'
 import { DOODAD_NEGOTIATE_COST } from '../domain/services/timeService'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -41,7 +42,7 @@ export type ShortcutActions = Pick<
   ReturnType<typeof useGameStore.getState>,
   | 'dispatch' | 'rollDiceWith' | 'moveToFastTrack' | 'chooseDeal'
   | 'acceptCharity' | 'declineCharity' | 'passMarket' | 'buyPending'
-  | 'skipPending' | 'resolveCard' | 'borrowAndBuy' | 'negotiateDoodad'
+  | 'skipPending' | 'resolveCard' | 'borrowAndBuy' | 'negotiateDoodad' | 'takeRescueLoan'
   | 'debugSetDice' | 'debugGiveMoney' | 'debugForceTrack'
 > & {
   /** Show the NECST test for the active card. */
@@ -95,6 +96,14 @@ export function buildActiveShortcuts(
 
   if (showMarket) {
     list.push({ id: 'dismiss', badge: 'Esc', description: 'Keep assets · pass', group: 'Card', match: plain('Escape'), run: a.passMarket })
+    return list
+  }
+
+  // Giving up has no key: it ends the game, so it takes a deliberate click.
+  if (phase === 'rescue') {
+    if (rescueLoan(player) > 0) {
+      list.push({ id: 'primary', badge: '↵', description: 'Take the rescue loan', group: 'Card', match: plain('Enter', ' '), run: a.takeRescueLoan })
+    }
     return list
   }
 

@@ -43,6 +43,9 @@ export function AnchorProgressBar({ player }: Props) {
           )
         })}
       </div>
+      {player.boardTrack === 'rat_race' && (
+        <p className="mt-2 text-[13px] text-fog">All six open the Fast Track early.</p>
+      )}
     </div>
   )
 }

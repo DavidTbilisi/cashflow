@@ -8,7 +8,7 @@ const setup = (n: number) => {
 }
 const bankruptTurn = () => {
   const i = game().currentPlayerIndex
-  const players = game().players.map((p, j) => (j === i ? { ...p, finances: { ...p.finances, cashBalance: -5000 } } : p))
+  const players = game().players.map((p, j) => (j === i ? { ...p, finances: { ...p.finances, cashBalance: -500_000 } } : p))
   useGameStore.setState({ game: { ...game(), players, currentTurnPhase: 'end_check' } })
   useGameStore.getState().dispatch({ type: 'END_TURN' })
 }

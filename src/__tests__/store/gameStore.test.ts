@@ -538,7 +538,7 @@ describe('END_TURN', () => {
 // ── Win conditions via END_TURN ───────────────────────────────────────────────
 
 describe('win conditions triggered at END_TURN', () => {
-  it('win: all anchors unlocked → status = completed_win', () => {
+  it('all anchors unlocked → the game goes on', () => {
     useGameStore.setState({
       game: {
         ...getGame(),
@@ -551,8 +551,7 @@ describe('win conditions triggered at END_TURN', () => {
       },
     })
     dispatch({ type: 'END_TURN' })
-    expect(getGame().status).toBe('completed_win')
-    expect(getGame().winnerId).toBe('p0')
+    expect(getGame().status).toBe('in_progress')
   })
 
   it('win: bought a Dream on the fast track → status = completed_win', () => {
@@ -579,7 +578,7 @@ describe('win conditions triggered at END_TURN', () => {
     expect(getGame().status).toBe('completed_win')
   })
 
-  it('win: B/I quadrant on fast track → status = completed_win', () => {
+  it('B/I quadrant on fast track → the game goes on', () => {
     useGameStore.setState({
       game: {
         ...getGame(),
@@ -588,14 +587,14 @@ describe('win conditions triggered at END_TURN', () => {
       },
     })
     dispatch({ type: 'END_TURN' })
-    expect(getGame().status).toBe('completed_win')
+    expect(getGame().status).toBe('in_progress')
   })
 })
 
 // ── Fail conditions via END_TURN ──────────────────────────────────────────────
 
 describe('fail conditions triggered at END_TURN', () => {
-  it('fail: bankruptcy → status = completed_fail', () => {
+  it('fail: bankruptcy the bank won’t lend for → status = completed_fail', () => {
     useGameStore.setState({
       game: {
         ...getGame(),
@@ -603,7 +602,7 @@ describe('fail conditions triggered at END_TURN', () => {
         players: [
           makePlayer({
             finances: makeFinances({
-              cashBalance: -1000,
+              cashBalance: -100000,
               liabilities: [{ id: 'l1', label: 'Debt', totalOwed: 50000, monthlyPayment: 500 }],
             }),
           }),

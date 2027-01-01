@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { PlayerState } from '../../domain/entities/types'
-import { computeSummary } from '../../domain/services/financialCalc'
+import { computeSummary, maxBankLoan } from '../../domain/services/financialCalc'
 import { formatCurrency } from '../../utils/currency'
 import { valueColor } from '../../utils/colors'
 import { useGameStore } from '../../store/gameStore'
@@ -209,6 +209,7 @@ function Debts({ player }: { player: PlayerState }) {
   const takeLoan = useGameStore((st) => st.takeLoan)
   const { canAct } = useTurn()
   const { liabilities, cashBalance } = player.finances
+  const canBorrow = maxBankLoan(player) >= 1000
   return (
     <SheetCard title="Debts" info={TERM_INFO.liabilities}>
       {liabilities.length === 0 && <p className="text-[14px] text-fog">You don’t owe anything.</p>}
@@ -236,8 +237,12 @@ function Debts({ player }: { player: PlayerState }) {
       </ul>
       {player.boardTrack !== 'fast_track' && (
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-rim pt-4">
-          <p className="text-[13px] leading-snug text-fog">A bank loan costs $100 a month for every $1,000.</p>
-          {canAct && <button onClick={() => takeLoan(1000)} className="btn btn-dark btn-sm flex-shrink-0">Borrow $1,000</button>}
+          <p className="text-[13px] leading-snug text-fog">
+            {canBorrow
+              ? 'A bank loan costs $100 a month for every $1,000.'
+              : 'The bank won’t lend more: the payments would use up your cash flow.'}
+          </p>
+          {canAct && canBorrow && <button onClick={() => takeLoan(1000)} className="btn btn-dark btn-sm flex-shrink-0">Borrow $1,000</button>}
         </div>
       )}
       {!canAct && <p className="mt-3 text-[13px] font-medium text-fog">You can borrow and repay on your turn.</p>}

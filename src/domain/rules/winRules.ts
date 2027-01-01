@@ -8,6 +8,8 @@ export type WinResult =
   | { status: 'win'; reason: string; winnerId: string }
   | { status: 'fail'; reason: string; loserId: string }
 
+export const BANKRUPT_REASON = 'Bankruptcy — out of cash, and owing more than everything you own.'
+
 /** Own turns in a row without positive cash flow that lose the game in the Rat Race. */
 export const TRAPPED_TURNS = 3
 
@@ -26,7 +28,8 @@ export function trappedTurnsLeft(player: PlayerState): number | null {
 
 /**
  * Rulebook page 5: you may leave the Rat Race at the start of any turn on which
- * your Passive Income is greater than your Total Expenses.
+ * your Passive Income is greater than your Total Expenses. All six Anchors open
+ * the way early, as long as there is passive income for the Fast Track to pay out.
  */
 export function canEnterFastTrack(player: PlayerState): boolean {
   if (player.boardTrack !== 'rat_race') return false
@@ -34,13 +37,13 @@ export function canEnterFastTrack(player: PlayerState): boolean {
   // you don't need to stack a portfolio of small deals to clear the Rat Race.
   if (hasSelfSufficientProductocracy(player)) return true
   const s = computeSummary(player.finances)
+  if (allAnchorsUnlocked(player) && s.totalPassiveIncome > 0) return true
   return s.totalPassiveIncome > s.totalMonthlyExpenses
 }
 
 export function evaluateWinConditions(state: GameState): WinResult {
   for (const player of state.players) {
     if (player.out) continue
-    const summary = computeSummary(player.finances)
     const onFastTrack = player.boardTrack === 'fast_track'
 
     // ── Official Fast Track victories (rulebook "How to Win") ──
@@ -56,17 +59,9 @@ export function evaluateWinConditions(state: GameState): WinResult {
       return { status: 'win', reason: 'Reached +$50,000 CASHFLOW Day income on the Fast Track!', winnerId: player.id }
     }
 
-    // ── Custom victory paths (kept from the original design) ──
-    if (allAnchorsUnlocked(player)) {
-      return { status: 'win', reason: 'All six financial anchors established!', winnerId: player.id }
-    }
-    if ((player.quadrant === 'B' || player.quadrant === 'I') && onFastTrack) {
-      return { status: 'win', reason: 'Reached the B/I quadrant on the Fast Track!', winnerId: player.id }
-    }
-
     // ── Failure ──
     if (checkBankruptcy(player.finances)) {
-      return { status: 'fail', reason: 'Bankruptcy — net worth dropped below zero.', loserId: player.id }
+      return { status: 'fail', reason: BANKRUPT_REASON, loserId: player.id }
     }
     if (player.turnsStuckInRatRace >= TRAPPED_TURNS && player.boardTrack === 'rat_race') {
       return { status: 'fail', reason: 'Trapped in the Rat Race — expenses used up all the income for three turns in a row.', loserId: player.id }

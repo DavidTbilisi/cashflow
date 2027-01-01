@@ -50,30 +50,13 @@ describe('evaluateWinConditions — win paths', () => {
     expect(result.status).toBe('continue')
   })
 
-  it('win: all six anchors unlocked', () => {
-    const game = makeGame({
-      anchors: makeAnchors(['door', 'scale', 'safe', 'chain', 'engine', 'shield']),
-    })
-    const result = evaluateWinConditions(game)
-    expect(result.status).toBe('win')
-    if (result.status === 'win') {
-      expect(result.reason).toMatch(/anchor/i)
-    }
+  it.each(['rat_race', 'fast_track'] as const)('no win: all six anchors are not enough on the %s', (boardTrack) => {
+    const game = makeGame({ boardTrack, anchors: makeAnchors(['door', 'scale', 'safe', 'chain', 'engine', 'shield']) })
+    expect(evaluateWinConditions(game).status).toBe('continue')
   })
 
-  it('win: B quadrant player on fast track', () => {
-    const game = makeGame({ quadrant: 'B', boardTrack: 'fast_track' })
-    const result = evaluateWinConditions(game)
-    expect(result.status).toBe('win')
-    if (result.status === 'win') {
-      expect(result.reason).toMatch(/fast track/i)
-    }
-  })
-
-  it('win: I quadrant player on fast track', () => {
-    const game = makeGame({ quadrant: 'I', boardTrack: 'fast_track' })
-    const result = evaluateWinConditions(game)
-    expect(result.status).toBe('win')
+  it.each(['B', 'I'] as const)('no win: arriving on the fast track in the %s quadrant is not enough', (quadrant) => {
+    expect(evaluateWinConditions(makeGame({ quadrant, boardTrack: 'fast_track' })).status).toBe('continue')
   })
 
   it('no win: E quadrant on fast track is not enough', () => {
@@ -148,7 +131,8 @@ describe('evaluateWinConditions — continue path', () => {
     const player2 = makePlayer({
       id: 'p1',
       name: 'Bob',
-      anchors: makeAnchors(['door', 'scale', 'safe', 'chain', 'engine', 'shield']),
+      boardTrack: 'fast_track',
+      dreamsOwned: ['ft_1'],
     })
     const game = { ...makeGame(), players: [player1, player2] }
     const result = evaluateWinConditions(game)
@@ -160,6 +144,19 @@ describe('evaluateWinConditions — continue path', () => {
 })
 
 describe('canEnterFastTrack', () => {
+  const allSix = makeAnchors(['door', 'scale', 'safe', 'chain', 'engine', 'shield'])
+  const withPassive = (monthlyAmount: number) =>
+    makeFinances({ incomeSources: [{ id: 'sal', label: 'Salary', monthlyAmount: 4000, isPassive: false }, { id: 'pas', label: 'Rental', monthlyAmount, isPassive: true }] })
+
+  it('all six anchors open it before passive income covers expenses', () => {
+    expect(canEnterFastTrack(makePlayer({ finances: withPassive(800) }))).toBe(false)
+    expect(canEnterFastTrack(makePlayer({ finances: withPassive(800), anchors: allSix }))).toBe(true)
+  })
+
+  it('all six anchors without passive income do not: the Fast Track would pay nothing', () => {
+    expect(canEnterFastTrack(makePlayer({ anchors: allSix }))).toBe(false)
+  })
+
   it('true when passive income exceeds expenses in the Rat Race', () => {
     const player = makePlayer({
       finances: makeFinances({

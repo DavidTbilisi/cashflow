@@ -12,12 +12,15 @@ import {
   computeSummary,
   buyoutIncome,
   takeBankLoan,
+  maxBankLoan,
+  checkBankruptcy,
   dealFinancing,
   payOffLiability,
   sellAsset,
   scaleDoodadToPlayer,
 } from '../domain/services/financialCalc'
-import { evaluateWinConditions, canEnterFastTrack, countTrappedTurn } from '../domain/rules/winRules'
+import { evaluateWinConditions, canEnterFastTrack, countTrappedTurn, BANKRUPT_REASON } from '../domain/rules/winRules'
+import { canBeRescued, openEnvelopes, rescueLoan, rescueSales, sellToBank } from '../domain/rules/bankruptcy'
 import { scoreNECST } from '../domain/rules/necstTest'
 import { isProductocracy, applyProductocracyBonus } from '../domain/rules/productocracy'
 import { allocatePayday, distributeProfit, currentQuarter } from '../domain/rules/profitFirst'
@@ -37,6 +40,7 @@ export const TURN_ACTIONS = [
   'dispatch', 'negotiateDoodad', 'rollDiceWith', 'resolveCard', 'resolveNECST', 'chooseDeal',
   'acceptCharity', 'declineCharity', 'sellMarketAsset', 'passMarket', 'buyPending',
   'neutralizeDreamMarker', 'skipPending', 'takeLoan', 'payOffDebt', 'moveToFastTrack', 'borrowAndBuy',
+  'takeRescueLoan', 'sellToBank', 'giveUp',
 ] as const
 export type TurnAction = (typeof TURN_ACTIONS)[number]
 const DEBUG_ACTIONS = ['debugSetDice', 'debugGiveMoney', 'debugForceTrack'] as const
@@ -96,6 +100,12 @@ interface GameStore {
   /** Borrow the shortfall and purchase a deal card atomically — logged as one event.
    *  Cards that need the NECST test are refused: they borrow in resolveNECST, on a pass. */
   borrowAndBuy: (card: Card) => void
+  /** About to go bankrupt: borrow enough to get back to zero. */
+  takeRescueLoan: () => void
+  /** About to go bankrupt: hand the bank an asset for half its down payment. */
+  sellToBank: (assetId: string) => void
+  /** About to go bankrupt: accept it. */
+  giveUp: () => void
   /** Move on without playing the current player's turn. */
   skipTurn: () => void
   /** Take a player out of the game; the others play on. */
@@ -235,6 +245,30 @@ function dropPlayer(state: GameState, playerId: string, why: string): GameState 
 /** Move to the end-of-turn check, clearing any open prompts. */
 function endCheck(state: GameState): GameState {
   return { ...state, currentTurnPhase: 'end_check', activeCard: null, pendingPurchase: null, marketOffer: null, doodadNegotiated: false }
+}
+
+/** A line in the turn log about the current player's money. */
+function moneyNote(state: GameState, what: string, cashDelta: number, text: string): GameState {
+  const player = state.players[state.currentPlayerIndex]
+  return appendLog(state, {
+    id: `log_${state.turn}_${what}`,
+    turn: state.turn,
+    round: state.round,
+    playerId: player.id,
+    playerName: player.name,
+    kind: 'note',
+    cashDelta,
+    text: `${player.name} ${text}`,
+  })
+}
+
+/** The current player is bankrupt: out of a shared game, or the end of a solo one. */
+function goBankrupt(state: GameState): GameState {
+  if (state.players.length === 1) {
+    return fresh({ ...state, status: 'completed_fail', failureReason: BANKRUPT_REASON, currentTurnPhase: 'idle' })
+  }
+  const dropped = dropPlayer(state, state.players[state.currentPlayerIndex].id, BANKRUPT_REASON)
+  return dropped.status === 'in_progress' ? nextTurn(dropped) : dropped
 }
 
 function eventCard(title: string, description: string): Card {
@@ -526,6 +560,19 @@ export const useGameStore = create<GameStore>()(
 
       if (event.type === 'END_TURN' && game.currentTurnPhase === 'end_check') {
         let state = { ...game }
+        // Before a bankruptcy counts: open the sealed envelopes, then offer a loan or a sale.
+        // This comes first so that a turn paused here is only counted once.
+        if (checkBankruptcy(player.finances)) {
+          const finances = openEnvelopes(player.finances)
+          const used = finances.cashBalance - player.finances.cashBalance
+          if (used > 0) {
+            state = moneyNote(setPlayer(state, idx, { ...player, finances }), 'envelopes', used, `used ${formatCurrency(used)} of sealed savings to cover what they owed`)
+          }
+          if (checkBankruptcy(finances) && canBeRescued(state.players[idx])) {
+            set({ game: fresh({ ...state, currentTurnPhase: 'rescue' }) })
+            return
+          }
+        }
         // Evaluate anchors + ESBI quadrant (custom layer) for the player who just acted.
         let acted = evaluateAnchors(state.players[idx], state.turn)
         const prevQuadrant = acted.quadrant
@@ -805,7 +852,39 @@ export const useGameStore = create<GameStore>()(
       const idx = game.currentPlayerIndex
       const player = game.players[idx]
       if (player.boardTrack !== 'rat_race') return // no borrowing on the Fast Track
+      if (amount > maxBankLoan(player)) return
       set({ game: fresh(setPlayer(game, idx, takeBankLoan(player, amount))) })
+    },
+
+    takeRescueLoan: () => {
+      const { game } = get()
+      if (!game || game.currentTurnPhase !== 'rescue') return
+      const idx = game.currentPlayerIndex
+      const amount = rescueLoan(game.players[idx])
+      if (amount === 0) return
+      const state = setPlayer(game, idx, takeBankLoan(game.players[idx], amount))
+      set({ game: fresh(endCheck(moneyNote(state, 'rescue_loan', amount, `borrowed ${formatCurrency(amount)} to avoid bankruptcy`))) })
+    },
+
+    sellToBank: (assetId) => {
+      const { game } = get()
+      if (!game || game.currentTurnPhase !== 'rescue') return
+      const idx = game.currentPlayerIndex
+      const sale = rescueSales(game.players[idx]).find((s) => s.assetId === assetId)
+      if (!sale) return
+      const player = sellToBank(game.players[idx], assetId)
+      const state = moneyNote(setPlayer(game, idx, player), `rescue_sale_${assetId}`, sale.cash, `sold ${sale.assetName} to the bank for ${formatCurrency(sale.cash)}`)
+      if (!checkBankruptcy(player.finances)) { set({ game: fresh(endCheck(state)) }); return }
+      if (canBeRescued(player)) { set({ game: fresh(state) }); return }
+      const done = goBankrupt(state)
+      set({ game: done }); autosave(done)
+    },
+
+    giveUp: () => {
+      const { game } = get()
+      if (!game || game.currentTurnPhase !== 'rescue') return
+      const done = goBankrupt(game)
+      set({ game: done }); autosave(done)
     },
 
     payOffDebt: (liabilityId, units = 1) => {

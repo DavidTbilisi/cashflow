@@ -12,9 +12,10 @@ interface Props {
   onTutorial: () => void
   onHowToPlay: () => void
   onCodex: () => void
+  onPlanner: () => void
 }
 
-export function MainMenuScreen({ onNewGame, onOnline, onReopenRoom, onContinue, onTutorial, onHowToPlay, onCodex }: Props) {
+export function MainMenuScreen({ onNewGame, onOnline, onReopenRoom, onContinue, onTutorial, onHowToPlay, onCodex, onPlanner }: Props) {
   const hasSave = !!loadGame()
   const { dark, toggle } = useThemeStore()
   const { install, promptInstall } = usePwaStore()
@@ -33,6 +34,7 @@ export function MainMenuScreen({ onNewGame, onOnline, onReopenRoom, onContinue, 
           <button onClick={onNewGame} className={`btn w-full ${hasSave ? 'btn-outline' : 'btn-primary'}`}>New game</button>
           <button onClick={onOnline} className="btn btn-outline w-full">Play online with friends</button>
           <button onClick={onTutorial} className="btn btn-outline w-full">Play the tutorial</button>
+          <button onClick={onPlanner} className="btn btn-outline w-full">Plan your own business</button>
         </div>
 
         <div className="mt-6 flex flex-wrap gap-x-6 text-[15px] font-semibold text-seafoam">

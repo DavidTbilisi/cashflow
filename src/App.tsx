@@ -6,6 +6,7 @@ import { GameScreen } from './screens/GameScreen'
 import { ResultsScreen } from './screens/ResultsScreen'
 import { HowToPlayScreen } from './screens/HowToPlayScreen'
 import { CodexScreen } from './screens/CodexScreen'
+import { PlannerScreen } from './screens/PlannerScreen'
 import { useGameStore } from './store/gameStore'
 import { useTutorialStore } from './store/tutorialStore'
 import { useUIStore } from './store/uiStore'
@@ -18,7 +19,7 @@ import { readCode } from './online/protocol'
 import { UpdateNotice } from './components/ui/UpdateNotice'
 import { savedRoom, useRoomStore } from './online/roomStore'
 
-type Screen = 'menu' | 'lobby' | 'online' | 'game' | 'results' | 'howto' | 'codex'
+type Screen = 'menu' | 'lobby' | 'online' | 'game' | 'results' | 'howto' | 'codex' | 'planner'
 
 /** The room code when the page was opened from an invite link. */
 const invitedTo = () => (location.search.includes('room=') ? readCode(location.search) : null)
@@ -94,12 +95,14 @@ export default function App() {
           onTutorial={handleStartTutorial}
           onHowToPlay={() => setScreen('howto')}
           onCodex={() => setScreen('codex')}
+          onPlanner={() => setScreen('planner')}
         />
       )}
       {screen === 'howto' && (
         <HowToPlayScreen onBack={() => setScreen('menu')} onStartTutorial={handleStartTutorial} />
       )}
       {screen === 'codex' && <CodexScreen onBack={() => setScreen('menu')} />}
+      {screen === 'planner' && <PlannerScreen onBack={() => setScreen('menu')} />}
       {screen === 'lobby' && (
         <LobbyScreen onStart={() => setScreen('game')} onBack={() => setScreen('menu')} />
       )}

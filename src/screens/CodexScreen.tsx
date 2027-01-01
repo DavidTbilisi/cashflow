@@ -10,6 +10,7 @@ import {
 } from '../domain/data/principles'
 import { practiceCaseFor } from '../domain/data/practiceCases'
 import { CATEGORY_ACCENT } from '../utils/colors'
+import { principleArt } from '../utils/principleArt'
 import { PracticeScreen } from './PracticeScreen'
 import { useDiscoveryStore, discoveredCount } from '../store/discoveryStore'
 
@@ -207,6 +208,7 @@ export function CodexScreen({ onBack, backLabel = 'Back to menu', focusId = null
                         className="group flex min-h-[67px] w-full items-center gap-2.5 py-2 text-left"
                       >
                         <span aria-hidden className="h-[35px] w-[5px] flex-shrink-0 rounded-[1px]" style={{ background: CATEGORY_ACCENT[p.category] }} />
+                        <Picture principleId={p.id} revealed={isRevealed(p)} className="h-[52px] w-[60px] flex-shrink-0 rounded-[5px] p-0.5" />
                         <span className="min-w-0 flex-1">
                           <span className={`block text-[15px] font-semibold leading-snug group-hover:underline ${active ? 'text-seafoam' : ''}`}>{p.name}</span>
                           <span className="font-data text-[11px] font-medium uppercase text-fog">{SURFACE_LABELS[p.surface]}</span>
@@ -254,6 +256,20 @@ function Toggle({ active, onClick, title, children }: { active: boolean; onClick
   )
 }
 
+/** A principle's picture: faded and gray until the principle is revealed. */
+function Picture({ principleId, revealed, className }: { principleId: string; revealed: boolean; className: string }) {
+  return (
+    <span className={`flex items-center justify-center bg-plate ${className}`}>
+      <img
+        src={principleArt(principleId)}
+        alt=""
+        loading="lazy"
+        className={`max-h-full max-w-full mix-blend-multiply ${revealed ? '' : 'opacity-40 grayscale'}`}
+      />
+    </span>
+  )
+}
+
 function Reader({ principle: p, discovered, revealed, onStudy, onPractice, onBack, backLabel }: {
   principle: Principle
   discovered: boolean
@@ -270,7 +286,8 @@ function Reader({ principle: p, discovered, revealed, onStudy, onPractice, onBac
         <span>{CATEGORY_LABELS[p.category]}</span>
         <span>{discovered ? 'Discovered' : 'Locked'}</span>
       </div>
-      <h2 className="display mt-3 text-[42px] lg:text-[50px]">{p.name}</h2>
+      <Picture principleId={p.id} revealed={revealed} className="mt-3 h-[210px] rounded-[7px] border border-line p-3 lg:h-[250px]" />
+      <h2 className="display mt-4 text-[42px] lg:text-[50px]">{p.name}</h2>
 
       {revealed ? (
         <>

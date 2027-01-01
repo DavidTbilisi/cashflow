@@ -94,6 +94,22 @@ describe('CodexScreen — all principles visible and the view scrolls', () => {
     expect(discoveredCount(useDiscoveryStore.getState().discovered)).toBe(0)
   })
 
+  it('shows a picture for every principle, in colour only once it is discovered', () => {
+    useDiscoveryStore.getState().discover(['mr-market'])
+    mount(<CodexScreen onBack={() => {}} focusId="mr-market" />)
+    const pictures = [...container.querySelectorAll<HTMLImageElement>('section[aria-label="Principles"] img')]
+    expect(pictures).toHaveLength(PRINCIPLES.length)
+    const inColour = pictures.filter((img) => !img.classList.contains('grayscale'))
+    expect(inColour.map((img) => img.src.includes('mr-market'))).toEqual([true])
+
+    const reading = () => container.querySelector<HTMLImageElement>('article img')!
+    expect(reading().src).toContain('mr-market')
+    expect(reading().classList.contains('grayscale')).toBe(false)
+    act(() => findButton(/The Rat Race/)!.click())
+    expect(reading().src).toContain('rat-race')
+    expect(reading().classList.contains('grayscale')).toBe(true)
+  })
+
   it('hides the reset button when nothing has been discovered', () => {
     mount(<CodexScreen onBack={() => {}} />)
     expect(findButton(/Reset progress/i)).toBeUndefined()

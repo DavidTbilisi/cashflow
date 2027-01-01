@@ -28,6 +28,11 @@ const ALL_DECKS: Record<string, Card[]> = {
   network: networkCards,
 }
 
+/** May the player say no to this card? */
+export const canDecline = (card: Card): boolean =>
+  ['asset_acquisition', 'decision_temptation', 'small_deal', 'big_deal'].includes(card.type)
+  || (card.type === 'doodad' && card.lifestyleCategory === 'want')
+
 function shuffle<T>(arr: T[], rng: () => number): T[] {
   const a = [...arr]
   for (let i = a.length - 1; i > 0; i--) {

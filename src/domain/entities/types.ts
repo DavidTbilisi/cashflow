@@ -184,11 +184,15 @@ export interface AnchorStatus {
   unlockedAtTurn?: number
 }
 
+export type ComputerLevel = 'beginner' | 'expert'
+
 export interface PlayerState {
   id: string
   name: string
   color: string
   isHuman: boolean
+  /** How well a computer player plays. Only set when isHuman is false. */
+  computer?: ComputerLevel
   /** Starting profession, e.g. "Teacher". Missing on saves made before it was recorded. */
   profession?: string
   quadrant: ESBIQuadrant

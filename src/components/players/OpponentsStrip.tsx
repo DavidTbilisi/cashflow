@@ -48,6 +48,7 @@ export function OpponentsStrip() {
               <span className="min-w-0 leading-tight">
                 <span className="block truncate text-[13px] font-semibold">{p.name}{online && p.id === game.players[me].id && <span className="font-normal text-fog"> (you)</span>}</span>
                 <span className="block text-[12px] text-fog">
+                  {!p.isHuman && 'Computer · '}
                   {p.out ? 'Out of the game' : p.boardTrack === 'fast_track' ? 'Fast Track' : `${covered}% covered`}
                   {p.id === leaderId && <span className="font-semibold text-seafoam"> · leads</span>}
                 </span>

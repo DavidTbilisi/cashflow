@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
-import type { GameState, PlayerState, Asset, Card, CardType, BoardSpace, NECSTAnswers, TurnEvent, MarketEvent, PlayerHistoryPoint, TurnLogEntry } from '../domain/entities/types'
+import type { GameState, PlayerState, Asset, Card, CardType, ComputerLevel, BoardSpace, NECSTAnswers, TurnEvent, MarketEvent, PlayerHistoryPoint, TurnLogEntry } from '../domain/entities/types'
 import { ALL_BOARD_SPACES } from '../domain/data/boardSpaces'
 import { DREAMS, FAST_TRACK_BUSINESSES } from '../domain/data/fastTrack'
 import { buildDecks, drawCard } from '../domain/services/cardService'
@@ -77,7 +77,7 @@ function autosave(game: GameState) {
 
 interface GameStore {
   game: GameState | null
-  initGame: (players: Array<{ name: string; color: string; profile: StartingProfile; dreamId?: string | null }>, seed?: number) => void
+  initGame: (players: Array<{ name: string; color: string; profile: StartingProfile; dreamId?: string | null; computer?: ComputerLevel }>, seed?: number) => void
   dispatch: (event: TurnEvent) => void
   /** Spend 2 time units to halve the active Doodad's expense. One use per card. */
   negotiateDoodad: () => void
@@ -140,6 +140,7 @@ function makePlayer(
   color: string,
   profile: StartingProfile,
   dreamId: string | null = null,
+  computer?: ComputerLevel,
 ): PlayerState {
   // Rulebook setup: starting cash = Monthly Cash Flow + Savings.
   const startingCash = computeSummary(profile.finances).monthlyCashFlow + profile.savings
@@ -147,7 +148,8 @@ function makePlayer(
     id,
     name,
     color,
-    isHuman: true,
+    isHuman: !computer,
+    computer,
     profession: profile.label,
     quadrant: profile.quadrant,
     boardTrack: 'rat_race',
@@ -223,7 +225,7 @@ function nextTurn(state: GameState): GameState {
   })
 }
 
-/** Take a player out. If only one is left at a shared table, that player wins. */
+/** Take a player out. If only one is left at a shared table, that player wins. With only computers left, the game is over. */
 function dropPlayer(state: GameState, playerId: string, why: string): GameState {
   const idx = state.players.findIndex((p) => p.id === playerId)
   const player = state.players[idx]
@@ -237,9 +239,9 @@ function dropPlayer(state: GameState, playerId: string, why: string): GameState 
     text: `${player.name} is out of the game. ${why}`,
   })
   const left = dropped.players.filter((p) => !p.out)
-  return left.length === 1
-    ? fresh({ ...dropped, status: 'completed_win', winnerId: left[0].id, currentTurnPhase: 'idle' })
-    : dropped
+  if (left.length === 1) return fresh({ ...dropped, status: 'completed_win', winnerId: left[0].id, currentTurnPhase: 'idle' })
+  if (!left.some((p) => p.isHuman)) return fresh({ ...dropped, status: 'completed_fail', failureReason: why, currentTurnPhase: 'idle' })
+  return dropped
 }
 
 /** Move to the end-of-turn check, clearing any open prompts. */
@@ -480,7 +482,7 @@ export const useGameStore = create<GameStore>()(
       const game: GameState = {
         id: `game_${seed}`,
         status: 'in_progress',
-        players: players.map((p, i) => makePlayer(`p${i}`, p.name, p.color, p.profile, p.dreamId ?? null)),
+        players: players.map((p, i) => makePlayer(`p${i}`, p.name, p.color, p.profile, p.dreamId ?? null, p.computer)),
         currentPlayerIndex: 0,
         currentTurnPhase: 'idle',
         round: 1,

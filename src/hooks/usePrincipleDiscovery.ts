@@ -17,7 +17,7 @@ export function usePrincipleDiscovery() {
   const game = useGameStore((s) => s.game)
   const discover = useDiscoveryStore((s) => s.discover)
 
-  // In an online room you discover what you meet yourself, not what your friends do.
+  // You discover what you meet yourself, not what a computer or a friend in an online room does.
   const { online, me, canAct } = useTurn()
 
   // A card carrying a principle appeared on screen.
@@ -30,7 +30,7 @@ export function usePrincipleDiscovery() {
   const firstRunForGame = useRef<string | null>(null)
   useEffect(() => {
     if (!game) return
-    const ids = (online ? [game.players[me]] : game.players).flatMap(derivePlayerPrinciples)
+    const ids = (online ? [game.players[me]] : game.players.filter((p) => p.isHuman)).flatMap(derivePlayerPrinciples)
     if (!ids.length) return
     const silent = firstRunForGame.current !== game.id
     firstRunForGame.current = game.id

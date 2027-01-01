@@ -25,6 +25,7 @@ export function ResultsScreen({ onPlayAgain }: Props) {
   const winner = game.winnerId ? game.players.find((p) => p.id === game.winnerId) : null
   const lastStanding = game.players.length > 1 && game.players.filter((p) => !p.out).length === 1
   const isWin = game.status === 'completed_win'
+  const beaten = winner?.isHuman === false
 
   const handlePlayAgain = () => {
     reset()
@@ -37,7 +38,7 @@ export function ResultsScreen({ onPlayAgain }: Props) {
   return (
     <div className="min-h-dvh bg-ink">
       <div className="mx-auto max-w-[900px] px-4 py-10 lg:py-16">
-        <h1 className="display text-[52px] lg:text-[76px]">{isWin ? (lastStanding ? 'Last one standing' : 'Financial freedom') : 'Game over'}</h1>
+        <h1 className="display text-[52px] lg:text-[76px]">{beaten ? 'Beaten this time' : isWin ? (lastStanding ? 'Last one standing' : 'Financial freedom') : 'Game over'}</h1>
         <p className="mt-2 text-[17px] text-mist">
           {isWin ? `${winner?.name ?? 'A player'} won the game.` : game.failureReason}
         </p>

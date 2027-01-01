@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { Card } from '../../domain/entities/types'
 import { useGameStore } from '../../store/gameStore'
 import { useUIStore } from '../../store/uiStore'
+import { canDecline } from '../../domain/services/cardService'
 import { applyCardEffect, computeSummary, dealFinancing, takeBankLoan } from '../../domain/services/financialCalc'
 import { DOODAD_NEGOTIATE_COST } from '../../domain/services/timeService'
 import { formatCurrency } from '../../utils/currency'
@@ -24,8 +25,6 @@ const TYPE_LABEL: Record<string, string> = {
   obstacle_challenge: 'Obstacle',
   network: 'Network',
 }
-
-const DECLINABLE = new Set(['asset_acquisition', 'decision_temptation', 'small_deal', 'big_deal'])
 
 interface Props { card: Card }
 
@@ -69,7 +68,7 @@ export function CardModal({ card }: Props) {
   }
   const handleBorrowAndBuy = () => borrowAndBuy(card)
   const handleDecline = () => resolveCard(card, false)
-  const canDecline = DECLINABLE.has(card.type) || isWant
+  const declinable = canDecline(card)
 
   const asset = dealEffect?.type === 'acquire_asset' ? dealEffect.asset : null
   const label = isNeed ? 'Lifestyle · need' : isWant ? 'Lifestyle · want' : TYPE_LABEL[card.type] ?? card.type
@@ -154,12 +153,12 @@ export function CardModal({ card }: Props) {
             {card.choice ? card.choice.accept
               : isWant ? 'Spend it'
               : card.requiresNECST ? 'Evaluate this venture'
-                : downPayment > 0 && canDecline ? `Buy for ${formatCurrency(downPayment)}`
-                  : canDecline ? 'Accept' : 'Continue'}
+                : downPayment > 0 && declinable ? `Buy for ${formatCurrency(downPayment)}`
+                  : declinable ? 'Accept' : 'Continue'}
             {primaryBadge && <KbdHint k={primaryBadge} />}
           </button>
         )}
-        {canDecline && (
+        {declinable && (
           <button onClick={handleDecline} className="btn btn-outline w-full">
             {card.choice?.decline ?? (isWant ? 'Skip and save it' : 'Pass')}{dismissBadge && <KbdHint k={dismissBadge} />}
           </button>

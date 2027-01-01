@@ -69,6 +69,17 @@ describe('The planner page', () => {
     expect(plan().questions.pain.state).toBe('unset')
   })
 
+  it('shows an example that cannot be changed, and starts a plan from it', () => {
+    click(/Maths exam course/)
+    expect(usePlannerStore.getState().plans).toHaveLength(0)
+    expect(container.querySelector('fieldset')!.disabled).toBe(true)
+    expect(container.textContent).not.toContain('You are here')
+    click(/Start from this example/)
+    expect(plan()).toMatchObject({ name: 'Maths exam course', evidence: null })
+    expect(container.querySelector('fieldset')!.disabled).toBe(false)
+    expect(container.textContent).toContain('You are here')
+  })
+
   it('asks before deleting', () => {
     click(/^New business$/)
     click(/^Delete$/)

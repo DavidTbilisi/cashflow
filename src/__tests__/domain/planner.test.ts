@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS, planData } from '../../domain/planner/data'
-import { blankBuild, compute, newBrick, newRung, type Plan } from '../../domain/planner/engine'
+import { blankBuild, compute, newBrick, newRung, normalize, type Plan } from '../../domain/planner/engine'
+import { EXAMPLES, EXAMPLE_SETTINGS, startFrom } from '../../domain/planner/examples'
 import { planStages, standing } from '../../domain/planner/stages'
 import { usePlannerStore } from '../../store/plannerStore'
 
@@ -83,6 +84,34 @@ describe('the business planner', () => {
       expect(s.state).toBe('unset')
       expect(s.waits).not.toBe('')
     }
+  })
+})
+
+describe('the examples', () => {
+  const examples = planData(EXAMPLE_SETTINGS)
+  it.each(EXAMPLES.map((e) => [e.name, e] as const))('%s clears every stage with nothing to watch out for', (_, e) => {
+    const r = compute(e, examples)
+    expect(planStages(r).filter((s) => s.state !== 'pass')).toEqual([])
+    expect(r.verdict.state).toBe('pass')
+    expect(r.warnings).toEqual([])
+    expect(standing(r).quadrant).toBe('B')
+    expect(standing(r).withoutYou).toBeGreaterThanOrEqual(EXAMPLE_SETTINGS.need)
+    expect(r.rungs.every((x) => x.band === 'in')).toBe(true)
+    // Nothing is left blank, and every type on offer is a real one.
+    expect(normalize(e, examples)).toEqual(e)
+    for (const group of [e.formula, e.questions, e.criteria]) for (const x of Object.values(group)) expect(x.note).not.toBe('')
+  })
+
+  it.each(EXAMPLES.map((e) => [e.name, e] as const))('a plan started from %s claims nothing that has not happened', (_, e) => {
+    const mine = startFrom(e, settings)
+    const r = run(mine)
+    expect(planStages(r).every((s) => s.state !== 'pass')).toBe(true)
+    expect(standing(r)).toMatchObject({ quadrant: 'E', withoutYou: 0 })
+    expect(r.money).toMatchObject({ gross: 0, cost: 0, usable: 0 })
+    expect(mine).toMatchObject({ evidence: null, sales: { contacted: 0, paid: 0 }, product: { mvp: { date: '', result: 'unset' }, mmp: { paid: 'unset' } } })
+    expect(mine.rungs[0].price).toBe(e.rungs[0].price)
+    expect(mine.questions.pain.note).toBe(e.questions.pain.note)
+    expect(e.evidence).toBe('cash') // the example itself is untouched
   })
 })
 

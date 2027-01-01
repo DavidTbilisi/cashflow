@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { blankBuild, clone, normalize, type Plan } from '../domain/planner/engine'
+import { startFrom } from '../domain/planner/examples'
 import { CURRENCIES, DEFAULT_SETTINGS, planData, type PlannerSettings } from '../domain/planner/data'
 
 const KEY = 'freedom_street_plans'
@@ -10,6 +11,8 @@ interface PlannerStore extends Saved {
   /** False when the browser refuses to keep the plans, so the page can say so. */
   saved: boolean
   addPlan: () => string
+  /** A new plan with an example's ideas and none of its results. */
+  addFrom: (example: Plan) => string
   copyPlan: (id: string) => string | null
   /** Changes a copy of the plan, then saves it. */
   editPlan: (id: string, change: (plan: Plan) => void) => void
@@ -54,6 +57,7 @@ export const usePlannerStore = create<PlannerStore>((set, get) => {
     ...load(),
     saved: true,
     addPlan: () => add({ ...blankBuild(planData(get().settings)), name: 'New business' }),
+    addFrom: (example) => add(startFrom(example, get().settings)),
     copyPlan: (id) => {
       const plan = get().plans.find((p) => p.id === id)
       return plan ? add({ ...clone(plan), name: `${plan.name} (copy)` }) : null

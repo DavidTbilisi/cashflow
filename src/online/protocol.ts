@@ -1,4 +1,4 @@
-import type { Card, GameState, NECSTAnswers } from '../domain/entities/types'
+import type { Card, GameState, NECSTAnswers, TradeOffer } from '../domain/entities/types'
 import type { TurnAction } from '../store/gameStore'
 import { TURN_ACTIONS } from '../store/gameStore'
 import { ALL_BOARD_SPACES } from '../domain/data/boardSpaces'
@@ -7,7 +7,7 @@ import { DREAMS } from '../domain/data/fastTrack'
 import { pilesOf, rebuildDecks } from '../domain/services/cardService'
 
 /** Raise when messages change, so an out-of-date page asks for a refresh instead of misbehaving. */
-export const PROTOCOL = 5
+export const PROTOCOL = 6
 export const MAX_PLAYERS = 4
 
 /** What a player chooses about themselves. `job` is an index into STARTING_PROFILES. */
@@ -139,6 +139,14 @@ export function checkAction(game: GameState, name: TurnAction, args: unknown[]):
       return phase === 'market_prompt' ? [] : null
     case 'skipPending':
       return game.pendingPurchase ? [] : null
+    case 'offerTrade': {
+      const o = args[0] as Partial<TradeOffer> | undefined
+      const ids = (list: unknown): list is string[] => Array.isArray(list) && list.every((id) => typeof id === 'string')
+      return typeof o?.to === 'string' && ids(o.give) && ids(o.get) && Number.isSafeInteger(o.cash)
+        ? [{ to: o.to, give: o.give, get: o.get, cash: o.cash }] : null
+    }
+    case 'answerTrade':
+      return phase === 'trade' && typeof args[0] === 'boolean' ? [args[0]] : null
     case 'takeLoan':
       return args[0] === 1000 ? [1000] : null
     case 'payOffDebt':

@@ -1,12 +1,13 @@
 import { computerMove } from '../domain/rules/computerPlayer'
+import { whoActs } from '../domain/rules/trading'
 import type { GameState } from '../domain/entities/types'
 import { useGameStore } from './gameStore'
 
-/** Is a computer up next in this game? */
+/** Is it a computer that has to move or answer now? */
 export const computerIsUp = (game: GameState | null): game is GameState =>
-  !!game && game.status === 'in_progress' && !game.players[game.currentPlayerIndex].isHuman
+  !!game && game.status === 'in_progress' && !whoActs(game).isHuman
 
-/** Make one move for the computer whose turn it is. Returns false when it isn't a computer's turn. */
+/** Make one move for the computer whose turn it is. Returns false when a person is up. */
 export function playComputerMove(rng?: () => number): boolean {
   const store = useGameStore.getState()
   if (!computerIsUp(store.game)) return false

@@ -1,10 +1,12 @@
-import type { Card, CardEffect, ComputerLevel, GameState, NECSTAnswers, PlayerState, TurnEvent } from '../entities/types'
+import type { Asset, Card, CardEffect, ComputerLevel, GameState, NECSTAnswers, PlayerState, TurnEvent } from '../entities/types'
 import { canDecline } from '../services/cardService'
 import { computeSummary, dealFinancing } from '../services/financialCalc'
 import { DREAM_NEUTRALIZE_COST } from '../services/socialService'
 import { rescueLoan, rescueSales } from './bankruptcy'
+import { whoActs } from './trading'
 import { NECST_QUESTIONS } from './necstTest'
 import { canEnterFastTrack } from './winRules'
+import { formatCurrency } from '../../utils/currency'
 
 /** A computer plays through the same store actions as the buttons, so the same rules hold for it. */
 export type ComputerMove =
@@ -14,6 +16,7 @@ export type ComputerMove =
   | { name: 'resolveNECST'; args: [NECSTAnswers] }
   | { name: 'sellMarketAsset' | 'sellToBank'; args: [string] }
   | { name: 'payOffDebt'; args: [string, number] }
+  | { name: 'answerTrade'; args: [boolean, string?] }
   | { name: 'declineCharity' | 'passMarket' | 'buyPending' | 'skipPending' | 'neutralizeDreamMarker' | 'moveToFastTrack' | 'takeRescueLoan' | 'giveUp'; args: [] }
 
 interface Style {
@@ -27,11 +30,14 @@ interface Style {
   hesitates: number
   /** Chance of giving in to a Want. */
   splurges: number
+  /** Months of income it pays for an asset in a trade, and asks for one of its own. Asking more keeps it from being milked. */
+  buysAt: number
+  sellsAt: number
 }
 
 const STYLES: Record<ComputerLevel, Style> = {
-  beginner: { reads: 0.6, reserve: 1000, bigDealCash: 60000, hesitates: 0.6, splurges: 0.9 },
-  expert: { reads: 0.92, reserve: 1000, bigDealCash: 20000, hesitates: 0, splurges: 0 },
+  beginner: { reads: 0.6, reserve: 1000, bigDealCash: 60000, hesitates: 0.6, splurges: 0.9, buysAt: 30, sellsAt: 36 },
+  expert: { reads: 0.92, reserve: 1000, bigDealCash: 20000, hesitates: 0, splurges: 0, buysAt: 24, sellsAt: 48 },
 }
 
 /** What saying yes to a card costs now, and what it changes each month. */
@@ -82,9 +88,28 @@ function repayLoan(player: PlayerState, style: Style): ComputerMove | null {
   return units > 0 ? { name: 'payOffDebt', args: ['bank_loan', units] } : null
 }
 
-/** What the computer whose turn it is does next. */
+/** What an asset is worth in a trade: its income for so many months, or a share of the money put into it. */
+function worth(asset: Asset, months: number, share: number): number {
+  const monthly = asset.monthlyPassiveIncome - asset.monthlyExpense
+  const paidIn = Math.max(asset.purchasePrice - asset.liabilityAmount, 0)
+  return monthly < 0 ? monthly * months : Math.max(monthly * months, paidIn * share)
+}
+
+/** Take a trade when it gets at least what it gives up, and says how far off a poor one is. */
+function answerTrade(game: GameState, player: PlayerState, style: Style): ComputerMove {
+  const { from, give, get, cash } = game.trade!
+  const pick = (who: PlayerState | undefined, ids: string[]) => who?.finances.assets.filter((a) => ids.includes(a.id)) ?? []
+  const gains = pick(game.players.find((p) => p.id === from), give).reduce((sum, a) => sum + worth(a, style.buysAt, 0.5), 0)
+  const loses = pick(player, get).reduce((sum, a) => sum + worth(a, style.sellsAt, 1.25), 0)
+  const short = Math.ceil((loses - gains - cash) / 100) * 100
+  if (short > 0) return { name: 'answerTrade', args: [false, `They wanted about ${formatCurrency(short)} more.`] }
+  if (cash < 0 && player.finances.cashBalance + cash < style.reserve) return { name: 'answerTrade', args: [false, 'They can’t spare that much cash.'] }
+  return { name: 'answerTrade', args: [true] }
+}
+
+/** What the computer that has to move or answer does next. */
 export function computerMove(game: GameState, rng: () => number = Math.random): ComputerMove {
-  const player = game.players[game.currentPlayerIndex]
+  const player = whoActs(game)
   const style = STYLES[player.computer ?? 'expert']
   const { cashBalance, assets } = player.finances
 
@@ -122,6 +147,9 @@ export function computerMove(game: GameState, rng: () => number = Math.random): 
       if (sale) return { name: 'sellToBank', args: [sale.assetId] }
       return rescueLoan(player) > 0 ? { name: 'takeRescueLoan', args: [] } : { name: 'giveUp', args: [] }
     }
+
+    case 'trade':
+      return answerTrade(game, player, style)
 
     case 'end_check':
       return { name: 'dispatch', args: [{ type: 'END_TURN' }] }

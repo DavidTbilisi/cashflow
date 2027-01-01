@@ -73,18 +73,20 @@ export function RoomBar() {
   )
 }
 
-/** Says "Your turn" in the browser tab, and buzzes a phone, when play comes round to you. */
+/** Says so in the browser tab, and buzzes a phone, when it's your turn or someone offers you a trade. */
 function useTurnNotice() {
-  const { online, canAct } = useTurn()
+  const { online, canAct, me } = useTurn()
   const playing = useGameStore((s) => s.game?.status === 'in_progress')
-  const mine = online && canAct && playing
+  const offered = useGameStore((s) => !!s.game?.trade && s.game.players[me]?.id === s.game.trade.to)
+  const waiting = useGameStore((s) => !!s.game?.trade) && !offered
+  const notice = !online || !playing ? null : offered ? 'Trade offer' : canAct && !waiting ? 'Your turn' : null
   useEffect(() => {
-    if (!mine) return
+    if (!notice) return
     const title = document.title
-    document.title = 'Your turn · Freedom Street'
+    document.title = `${notice} · Freedom Street`
     if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(120)
     return () => { document.title = title }
-  }, [mine])
+  }, [notice])
 }
 
 /** A phone that goes to sleep drops its connection, so keep the screen on during a game. */

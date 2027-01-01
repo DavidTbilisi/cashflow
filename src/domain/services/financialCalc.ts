@@ -155,8 +155,10 @@ export function sellAsset(player: PlayerState, assetId: string, salePrice: numbe
   }
 }
 
+// The counter starts over when the page reloads, so ids also carry when the page opened.
+const PAGE = Date.now().toString(36)
 let _idCounter = 1
-function nextId() { return `gen_${_idCounter++}` }
+export function nextId() { return `gen_${PAGE}_${_idCounter++}` }
 
 export function applyCardEffect(
   player: PlayerState,

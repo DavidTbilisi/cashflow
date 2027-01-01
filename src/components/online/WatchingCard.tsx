@@ -12,8 +12,11 @@ export function WatchingCard() {
   const roll = (game.lastDiceRoll ?? []).reduce((a, b) => a + b, 0)
   const landed = game.turnLog.findLast((e) => e.turn === game.turn && e.kind === 'landing')
 
+  const asked = game.players.find((p) => p.id === game.trade?.to)
+
   const [title, body] =
-    card ? [card.title, card.description]
+    asked ? ['Making a trade.', `${name} offered ${asked.name} a trade.`]
+      : card ? [card.title, card.description]
       : offer ? [offer.label, `${name} can buy this for ${formatCurrency(offer.cost)}.`]
         : phase === 'choose_deal' ? ['Opportunity', `${name} is choosing between a small deal and a big deal.`]
           : phase === 'charity_prompt' ? ['Charity', `${name} is deciding whether to donate.`]

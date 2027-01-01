@@ -4,6 +4,7 @@ import { computeSummary, dealFinancing } from '../domain/services/financialCalc'
 import { canDecline } from '../domain/services/cardService'
 import { canEnterFastTrack } from '../domain/rules/winRules'
 import { rescueLoan } from '../domain/rules/bankruptcy'
+import { tradePartners } from '../domain/rules/trading'
 import { DOODAD_NEGOTIATE_COST } from '../domain/services/timeService'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -20,6 +21,7 @@ import { DOODAD_NEGOTIATE_COST } from '../domain/services/timeService'
 //   • Esc           → the ONE dismiss action (pass · decline · skip).
 //   • Number keys   → only where a real multi-choice exists (deal / dice count).
 //   • F             → optional: move to Fast Track.   N → optional: negotiate.
+//   • T             → optional: offer a trade. Sending or answering one takes a click.
 //   • ?             → toggle this help overlay (handled in the hook).
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -48,6 +50,8 @@ export type ShortcutActions = Pick<
 > & {
   /** Show the NECST test for the active card. */
   openNecst: () => void
+  openTrade: () => void
+  closeTrade: () => void
 }
 
 // A shortcut bound to plain key(s) with no Ctrl/Meta/Alt modifier.
@@ -79,6 +83,15 @@ export function buildActiveShortcuts(
   // The NECST modal owns its own keyboard UI — stay out of its way.
   if (necstOpen) return list
 
+  // An open offer waits for the other player, and accepting by a stray key could cost them an asset.
+  if (phase === 'trade') return list
+  const canTrade = tradePartners(game).length > 0
+  if (modalOpen === 'trade' && canTrade) {
+    list.push({ id: 'dismiss', badge: 'Esc', description: 'Back', group: 'Card', match: plain('Escape'), run: a.closeTrade })
+    return list
+  }
+  const trade: ActiveShortcut = { id: 'trade', badge: 'T', description: 'Offer a trade', group: 'Turn', match: plain('t', 'T'), run: a.openTrade }
+
   // ── Modal contexts are exclusive: each returns its own small set ───────────
   if (showDeal) {
     list.push({ id: 'dealSmall', badge: '1', description: 'Draw a Small Deal', group: 'Choice', match: plain('1'), run: () => a.chooseDeal('small') })
@@ -105,6 +118,7 @@ export function buildActiveShortcuts(
     if (rescueLoan(player) > 0) {
       list.push({ id: 'primary', badge: '↵', description: 'Take the rescue loan', group: 'Card', match: plain('Enter', ' '), run: a.takeRescueLoan })
     }
+    if (canTrade) list.push(trade)
     return list
   }
 
@@ -158,6 +172,7 @@ export function buildActiveShortcuts(
   if (phase === 'idle' && canEnterFastTrack(player)) {
     list.push({ id: 'fastTrack', badge: 'F', description: 'Move to Fast Track', group: 'Turn', match: plain('f', 'F'), run: a.moveToFastTrack })
   }
+  if (canTrade) list.push(trade)
 
   // ── Dev-only ───────────────────────────────────────────────────────────────
   if (import.meta.env.DEV) {

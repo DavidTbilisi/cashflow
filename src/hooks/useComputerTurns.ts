@@ -5,7 +5,7 @@ import type { GameState } from '../domain/entities/types'
 
 /** Long enough to follow the move; longer when there is a card to read. */
 function pause(game: GameState): number {
-  if (game.activeCard || game.pendingPurchase) return 2200
+  if (game.activeCard || game.pendingPurchase || game.trade) return 2200
   return game.currentTurnPhase === 'end_check' ? 1300 : 800
 }
 
